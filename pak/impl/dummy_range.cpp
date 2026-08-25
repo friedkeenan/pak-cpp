@@ -18,11 +18,11 @@ namespace pak::impl {
             using reference_type = T;
             using value_type     = T;
 
-            auto operator  *(this iterator)        -> T;
-            auto operator ++(this iterator &)      -> iterator &;
-            auto operator ++(this iterator &, int) -> void;
+            auto operator  *(this const iterator &) -> T;
+            auto operator ++(this iterator &)       -> iterator &;
+            auto operator ++(this iterator &, int)  -> void;
 
-            auto operator ==(this iterator, sentinel) -> bool;
+            auto operator ==(this const iterator &, sentinel) -> bool;
 
             iterator(const iterator &) = delete;
             auto operator =(this iterator &, const iterator &) -> iterator & = delete;
@@ -31,13 +31,13 @@ namespace pak::impl {
             auto operator =(this iterator &, iterator &&) -> iterator &;
         };
 
-        template<typename U>
-        friend auto begin(dummy_range<U>) -> iterator;
-
-        template<typename U>
-        friend auto end(dummy_range<U>) -> sentinel;
-
         dummy_range() = delete;
+
+        template<typename U>
+        friend auto begin(const dummy_range<U> &) -> iterator;
+
+        template<typename U>
+        friend auto end(const dummy_range<U> &) -> sentinel;
     };
 
 }

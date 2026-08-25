@@ -32,6 +32,7 @@ target_sources(pak
         expected.cpp
 
         io/io.cpp
+        io/iterator_writer.cpp
         io/reader.cpp
         io/writer.cpp
 
