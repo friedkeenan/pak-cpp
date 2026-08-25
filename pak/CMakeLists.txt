@@ -1,0 +1,47 @@
+add_library(pak)
+add_library(pak::pak ALIAS pak)
+
+target_compile_features(pak PUBLIC
+    cxx_std_26
+)
+
+target_compile_options(pak PUBLIC -freflection)
+
+set_target_properties(pak PROPERTIES
+    CXX_MODULE_STD ON
+)
+
+pak_add_warnings(pak)
+
+target_sources(pak
+    PRIVATE FILE_SET HEADERS
+    BASE_DIRS ..
+    FILES
+
+        defines.hpp
+
+    PUBLIC FILE_SET CXX_MODULES
+    FILES
+
+        pak.cpp
+
+        byte.cpp
+
+        const_error.cpp
+
+        expected.cpp
+
+        io/io.cpp
+        io/reader.cpp
+        io/writer.cpp
+
+        types/types.cpp
+        types/core.cpp
+
+        variant.cpp
+
+        impl/concepts.cpp
+        impl/dummy_range.cpp
+        impl/meta.cpp
+        impl/recursive_union.cpp
+)
