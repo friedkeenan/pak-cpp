@@ -71,7 +71,7 @@ namespace pak {
     struct range_reader : pak::reader_interface<range_reader<Iter, Sentinel>> {
         using _range_t = std::ranges::subrange<Iter, Sentinel>;
 
-        _range_t _range;
+        [[no_unique_address]] _range_t _range;
 
         template<typename R>
         requires (
