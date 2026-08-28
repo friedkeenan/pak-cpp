@@ -66,6 +66,16 @@ namespace pak {
         }
 
         consteval auto variant_index_for_num_types(std::size_t num_types) -> std::meta::info {
+            if (num_types == 2) {
+                /*
+                    A 'bool' only has two states, as opposed
+                    to an 'unsigned char', so we signal that
+                    intent to the compiler more directly with
+                    a 'bool' as the index type for two types.
+                */
+                return ^^bool;
+            }
+
             if (num_types <= std::numeric_limits<unsigned char>::max()) {
                 return ^^unsigned char;
             }
