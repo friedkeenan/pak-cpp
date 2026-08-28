@@ -1207,7 +1207,7 @@ namespace pak {
 
         /*
             NOTE: I don't think a 'transform_error' makes
-            overmuch sense for a multi-error expcted, since
+            overmuch sense for a multi-error expected, since
             it's not clear what the transforming function
             should return.
 
