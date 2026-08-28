@@ -42,6 +42,21 @@ constexpr auto test_range_reader() -> void {
 
     /* The specified number of bytes were still read into the output. */
     pak::expect(result[0] == pak::byte{0x44});
+
+    pak::expect(reader.remaining_bytes() == 0);
+
+    /* Try to read more data even though the reader is expended. */
+    read_result = reader.read_exactly(result);
+
+    pak::expect(read_result.has_error());
+
+    pak::expect(
+        read_result.error_unchecked()
+            .try_get(pak::index<0>)
+        == pak::error::partial_read{
+            .num_bytes_read = 0
+        }
+    );
 }
 
 int main() {
