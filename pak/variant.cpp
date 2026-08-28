@@ -298,18 +298,6 @@ namespace pak {
             );
         }();
 
-        /*
-            We use this to get around not being able to
-            spell 'T[1]' directly in a 'requires' expression.
-        */
-        template<typename T>
-        using single_elem_array = T[1];
-
-        template<typename From, typename To>
-        concept convertible_to_without_narrowing = requires {
-            impl::single_elem_array<To>{std::declval<From>()};
-        };
-
         template<typename From, typename To>
         concept variant_convertible_to = (
             (

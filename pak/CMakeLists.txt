@@ -29,10 +29,13 @@ target_sources(pak
 
         const_error.cpp
 
+        errors.cpp
+
         expected.cpp
 
         io/io.cpp
         io/iterator_writer.cpp
+        io/range_reader.cpp
         io/reader.cpp
         io/writer.cpp
 
