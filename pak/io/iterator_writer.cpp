@@ -17,6 +17,13 @@ namespace pak {
             _iter(std::move(iter))
         {}
 
+        /*
+            NOTE: There is no way to signal
+            a failure to write to or advance
+            an iterator without a corresponding
+            sentinel, and so we do not specify
+            any error cases for the write operation.
+        */
         constexpr auto write_exactly_impl(this iterator_writer &self, pak::byte_range auto &&bytes) -> pak::expected<void> {
             self._iter = std::ranges::copy(
                 std::forward<decltype(bytes)>(bytes),
