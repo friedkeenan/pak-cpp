@@ -59,6 +59,34 @@ constexpr auto test_range_reader() -> void {
     );
 }
 
+[[=pak::test]]
+constexpr auto test_borrowed_range() -> void {
+    using byte_vector = std::vector<pak::byte>;
+
+    /* An rvalue vector's iterators cannot be borrowed. */
+    static_assert(not std::constructible_from<
+        pak::range_reader<byte_vector::iterator, byte_vector::iterator>,
+
+        byte_vector
+    >);
+
+    /* An lvalue vector's iterators can be borrowed. */
+    static_assert(std::constructible_from<
+        pak::range_reader<byte_vector::iterator, byte_vector::iterator>,
+
+        byte_vector &
+    >);
+
+    using byte_span = std::span<pak::byte>;
+
+    /* An rvalue span's iterators can be borrowed. */
+    static_assert(std::constructible_from<
+        pak::range_reader<byte_span::iterator, byte_span::iterator>,
+
+        byte_span
+    >);
+}
+
 int main() {
     pak::test_all();
 }

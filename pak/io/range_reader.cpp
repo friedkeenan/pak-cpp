@@ -74,9 +74,7 @@ namespace pak {
         [[no_unique_address]] _range_t _range;
 
         template<typename R>
-        requires (
-            std::constructible_from<_range_t, R>
-        )
+        requires (std::constructible_from<_range_t, R>)
         constexpr explicit range_reader(R &&rng)
         :
             _range(std::forward<R>(rng))
