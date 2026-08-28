@@ -123,7 +123,7 @@ namespace pak {
             if (copy_result.out != output.end()) {
                 /*
                     We couldn't read the amount requested,
-                    so return an error which indiciates
+                    so return an error which indicates
                     how much we did manage to read.
                 */
                 return std::unexpected(error::partial_read{
