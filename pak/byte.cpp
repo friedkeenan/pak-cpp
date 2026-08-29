@@ -14,8 +14,33 @@ namespace pak {
         And so we use our own 'pak::byte'
         instead, which has the same properties
         except for the ability to alias.
+
+        Additionally, 'pak::byte' has an invariant
+        that it will only ever hold an 8-bit value,
+        explained in the static assert message below.
     */
     export enum class byte : unsigned char {};
+
+    #if not defined(PAK_ALLOW_NON_8_BIT_BYTE_STORAGE) or not PAK_ALLOW_NON_8_BIT_BYTE_STORAGE
+
+    static_assert(
+        bit_size_of(^^pak::byte) == 8,
+
+        "Pak only supports byte values which "
+        "are semantically mere 8-bit values. "
+
+        "A platform's byte type may have the "
+        "*capacity* to hold more than 8 bits, "
+        "but a byte's value shall always be "
+        "treated as being an 8-bit value, and "
+        "shall not ever *in fact* exceed 8 bits. "
+
+        "Understanding that invariant, one may "
+        "disable this static assert by defining "
+        "'PAK_ALLOW_NON_8_BIT_BYTE_STORAGE' to 1."
+    );
+
+    #endif
 
     export template<std::integral Integer>
     constexpr auto to_integer(const pak::byte value) noexcept -> Integer {
