@@ -24,6 +24,16 @@ namespace pak {
     #if not defined(PAK_ALLOW_NON_8_BIT_BYTE_STORAGE) or not PAK_ALLOW_NON_8_BIT_BYTE_STORAGE
 
     static_assert(
+        /*
+            NOTE: Theoretically a byte could
+            have padding bits which do not
+            affect the actual value of the
+            byte, however an 'unsigned char'
+            must have at least 8 value bits,
+            so if the total number of storage
+            bits is also 8, then there are
+            zero padding bits in the byte.
+        */
         bit_size_of(^^pak::byte) == 8,
 
         "Pak only supports byte values which "
