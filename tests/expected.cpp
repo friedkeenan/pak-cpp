@@ -2019,10 +2019,16 @@ constexpr auto test_expected_rebinder() -> void {
             .without_errors([](auto type) {
                 return type == ^^char;
             })
+            .with_added_errors_if(false, {
+                ^^unsigned int
+            })
+            .with_added_errors_if(true, {
+                ^^unsigned char
+            })
             .build()
     :];
 
-    static_assert(std::same_as<Result, pak::expected<short, int, short>>);
+    static_assert(std::same_as<Result, pak::expected<short, int, short, unsigned char>>);
 }
 
 int main() {

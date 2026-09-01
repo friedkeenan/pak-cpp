@@ -1420,14 +1420,6 @@ namespace pak {
         template<std::meta::reflection_range R = std::initializer_list<std::meta::info>>
         consteval auto with_added_errors(this expected_rebinder &&self, R &&errors) -> expected_rebinder && {
             for (auto error_type : std::forward<R>(errors)) {
-                if (not is_type(error_type)) {
-                    pak::const_error(
-                        "Provided reflection is not a type",
-
-                        {error_type}
-                    );
-                }
-
                 if (not impl::satisfies(^^impl::error_for_expected, {error_type})) {
                     pak::const_error(
                         "Provided type cannot be an error for 'pak::expected'",
@@ -1442,6 +1434,16 @@ namespace pak {
                 if (not std::ranges::contains(self._error_types, error_type)) {
                     self._error_types.push_back(error_type);
                 }
+            }
+
+            return std::move(self);
+        }
+
+        template<std::meta::reflection_range R = std::initializer_list<std::meta::info>>
+        consteval auto with_added_errors_if(this expected_rebinder &&self, const bool condition, R &&errors) -> expected_rebinder && {
+            if (condition) {
+                return std::move(self)
+                    .with_added_errors(std::forward<R>(errors));
             }
 
             return std::move(self);
