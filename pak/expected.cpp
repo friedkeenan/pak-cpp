@@ -1306,6 +1306,50 @@ namespace pak {
 
     export template<impl::expected_specialization NewResult, typename Value, typename... Errors>
     requires (
+        (
+            (std::is_void_v<Value> and std::is_void_v<typename NewResult::value_type>)
+
+            or std::constructible_from<NewResult, const std::in_place_t &, Value>
+        )
+
+        and (
+            /* Every source error is convertible to an error in the new result. */
+            requires {
+                NewResult::_errors_t::template conversion_index<Errors>;
+            }
+
+            and ...
+        )
+    )
+    constexpr auto subsume_result_to(pak::expected<Value, Errors...> &&source) -> NewResult {
+        return source._storage.visit_index([&](auto index) {
+            if constexpr (index == 0) {
+                if constexpr (std::is_void_v<Value>) {
+                    return NewResult();
+                } else {
+                    return NewResult(
+                        std::in_place,
+                        std::move(source)._storage.get_unchecked(index)
+                    );
+                }
+            } else {
+                static constexpr auto ConversionIndex = NewResult::_errors_t::template conversion_index<
+                    Errors...[index - 1]
+                >;
+
+                return NewResult(
+                    std::unexpect,
+
+                    std::in_place_index<ConversionIndex>,
+
+                    std::move(source)._storage.get_unchecked(index)
+                );
+            }
+        });
+    }
+
+    export template<impl::expected_specialization NewResult, typename Value, typename... Errors>
+    requires (
         /* Every source error is convertible to an error in the new result. */
         requires {
             NewResult::_errors_t::template conversion_index<Errors>;
