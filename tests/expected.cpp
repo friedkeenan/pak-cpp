@@ -275,58 +275,6 @@ constexpr auto test_error_converting_assignment_void() -> void {
 }
 
 [[=pak::test]]
-constexpr auto test_expected_converting_constructor() -> void {
-    pak::expected<short, char, short> source_1 = short{42};
-
-    const pak::expected<int, short, int> converted_copy_1 = source_1;
-
-    pak::expect(converted_copy_1.has_value());
-    pak::expect(*converted_copy_1 == 42);
-
-    const pak::expected<int, short, int> converted_move_1 = std::move(source_1);
-
-    pak::expect(converted_move_1.has_value());
-    pak::expect(*converted_move_1 == 42);
-
-    pak::expected<short, char, short> source_2 = std::unexpected(short{666});
-
-    const pak::expected<int, short, int> converted_copy_2 = source_2;
-
-    pak::expect(converted_copy_2.has_error());
-    pak::expect(converted_copy_2.error_unchecked().try_get(pak::index<1>) == 666);
-
-    const pak::expected<int, short, int> converted_move_2 = std::move(source_2);
-
-    pak::expect(converted_move_2.has_error());
-    pak::expect(converted_move_2.error_unchecked().try_get(pak::index<1>) == 666);
-}
-
-[[=pak::test]]
-constexpr auto test_expected_converting_constructor_void() -> void {
-    pak::expected<void, char, short> source_1;
-
-    const pak::expected<void, short, int> converted_copy_1 = source_1;
-
-    pak::expect(converted_copy_1.has_value());
-
-    const pak::expected<void, short, int> converted_move_1 = std::move(source_1);
-
-    pak::expect(converted_move_1.has_value());
-
-    pak::expected<void, char, short> source_2 = std::unexpected(short{666});
-
-    const pak::expected<void, short, int> converted_copy_2 = source_2;
-
-    pak::expect(converted_copy_2.has_error());
-    pak::expect(converted_copy_2.error_unchecked().try_get(pak::index<1>) == 666);
-
-    const pak::expected<void, short, int> converted_move_2 = std::move(source_2);
-
-    pak::expect(converted_move_2.has_error());
-    pak::expect(converted_move_2.error_unchecked().try_get(pak::index<1>) == 666);
-}
-
-[[=pak::test]]
 constexpr auto test_bool_conversion() -> void {
     const pak::expected<dummy_t, char, int> result_1 = 42;
 
@@ -1848,102 +1796,166 @@ constexpr auto test_equal_expected_void() -> void {
 }
 
 [[=pak::test]]
-constexpr auto test_subsume_result_to() -> void {
+constexpr auto test_subsuming_constructor() -> void {
     using NewResult = pak::expected<int, char, int>;
 
     pak::expected<char, char> source_1 = 'a';
 
-    auto subsumed = pak::subsume_result_to<NewResult>(std::move(source_1));
+    auto subsumed = NewResult(source_1);
+
+    pak::expect(subsumed == 'a');
+
+    subsumed = NewResult(std::move(source_1));
 
     pak::expect(subsumed == 'a');
 
     source_1 = std::unexpected('b');
 
-    subsumed = pak::subsume_result_to<NewResult>(std::move(source_1));
+    subsumed = NewResult(source_1);
+
+    pak::expect(subsumed.has_error());
+    pak::expect(subsumed.error_unchecked().try_get(pak::index<0>) == 'b');
+
+    subsumed = NewResult(std::move(source_1));
 
     pak::expect(subsumed.has_error());
     pak::expect(subsumed.error_unchecked().try_get(pak::index<0>) == 'b');
 
     pak::expected<int, int> source_2 = 42;
 
-    subsumed = pak::subsume_result_to<NewResult>(std::move(source_2));
+    subsumed = NewResult(source_2);
+
+    pak::expect(subsumed == 42);
+
+    subsumed = NewResult(std::move(source_2));
 
     pak::expect(subsumed == 42);
 
     source_2 = std::unexpected(666);
 
-    subsumed = pak::subsume_result_to<NewResult>(std::move(source_2));
+    subsumed = NewResult(source_2);
+
+    pak::expect(subsumed.has_error());
+    pak::expect(subsumed.error_unchecked().try_get(pak::index<1>) == 666);
+
+    subsumed = NewResult(std::move(source_2));
 
     pak::expect(subsumed.has_error());
     pak::expect(subsumed.error_unchecked().try_get(pak::index<1>) == 666);
 
     pak::expected<char, int, char> source_3 = 'a';
 
-    subsumed = pak::subsume_result_to<NewResult>(std::move(source_3));
+    subsumed = NewResult(source_3);
+
+    pak::expect(subsumed == 'a');
+
+    subsumed = NewResult(std::move(source_3));
 
     pak::expect(subsumed == 'a');
 
     source_3 = std::unexpected('b');
 
-    subsumed = pak::subsume_result_to<NewResult>(std::move(source_3));
+    subsumed = NewResult(source_3);
+
+    pak::expect(subsumed.has_error());
+    pak::expect(subsumed.error_unchecked().try_get(pak::index<0>) == 'b');
+
+    subsumed = NewResult(std::move(source_3));
 
     pak::expect(subsumed.has_error());
     pak::expect(subsumed.error_unchecked().try_get(pak::index<0>) == 'b');
 
     source_3 = std::unexpected(42);
 
-    subsumed = pak::subsume_result_to<NewResult>(std::move(source_3));
+    subsumed = NewResult(source_3);
+
+    pak::expect(subsumed.has_error());
+    pak::expect(subsumed.error_unchecked().try_get(pak::index<1>) == 42);
+
+    subsumed = NewResult(std::move(source_3));
 
     pak::expect(subsumed.has_error());
     pak::expect(subsumed.error_unchecked().try_get(pak::index<1>) == 42);
 }
 
 [[=pak::test]]
-constexpr auto test_subsume_result_to_void() -> void {
+constexpr auto test_subsuming_constructor_void() -> void {
     using NewResult = pak::expected<void, char, int>;
 
     pak::expected<void, char> source_1;
 
-    auto subsumed = pak::subsume_result_to<NewResult>(std::move(source_1));
+    auto subsumed = NewResult(source_1);
+
+    pak::expect(subsumed.has_value());
+
+    subsumed = NewResult(std::move(source_1));
 
     pak::expect(subsumed.has_value());
 
     source_1 = std::unexpected('b');
 
-    subsumed = pak::subsume_result_to<NewResult>(std::move(source_1));
+    subsumed = NewResult(source_1);
+
+    pak::expect(subsumed.has_error());
+    pak::expect(subsumed.error_unchecked().try_get(pak::index<0>) == 'b');
+
+    subsumed = NewResult(std::move(source_1));
 
     pak::expect(subsumed.has_error());
     pak::expect(subsumed.error_unchecked().try_get(pak::index<0>) == 'b');
 
     pak::expected<void, int> source_2;
 
-    subsumed = pak::subsume_result_to<NewResult>(std::move(source_2));
+    subsumed = NewResult(source_2);
+
+    pak::expect(subsumed.has_value());
+
+    subsumed = NewResult(std::move(source_2));
 
     pak::expect(subsumed.has_value());
 
     source_2 = std::unexpected(666);
 
-    subsumed = pak::subsume_result_to<NewResult>(std::move(source_2));
+    subsumed = NewResult(source_2);
+
+    pak::expect(subsumed.has_error());
+    pak::expect(subsumed.error_unchecked().try_get(pak::index<1>) == 666);
+
+    subsumed = NewResult(std::move(source_2));
 
     pak::expect(subsumed.has_error());
     pak::expect(subsumed.error_unchecked().try_get(pak::index<1>) == 666);
 
     pak::expected<void, int, char> source_3;
 
-    subsumed = pak::subsume_result_to<NewResult>(std::move(source_3));
+    subsumed = NewResult(source_3);
+
+    pak::expect(subsumed.has_value());
+
+    subsumed = NewResult(std::move(source_3));
 
     pak::expect(subsumed.has_value());
 
     source_3 = std::unexpected('b');
 
-    subsumed = pak::subsume_result_to<NewResult>(std::move(source_3));
+    subsumed = NewResult(source_3);
+
+    pak::expect(subsumed.has_error());
+    pak::expect(subsumed.error_unchecked().try_get(pak::index<0>) == 'b');
+
+    subsumed = NewResult(std::move(source_3));
 
     pak::expect(subsumed.has_error());
     pak::expect(subsumed.error_unchecked().try_get(pak::index<0>) == 'b');
 
     source_3 = std::unexpected(42);
 
-    subsumed = pak::subsume_result_to<NewResult>(std::move(source_3));
+    subsumed = NewResult(source_3);
+
+    pak::expect(subsumed.has_error());
+    pak::expect(subsumed.error_unchecked().try_get(pak::index<1>) == 42);
+
+    subsumed = NewResult(std::move(source_3));
 
     pak::expect(subsumed.has_error());
     pak::expect(subsumed.error_unchecked().try_get(pak::index<1>) == 42);

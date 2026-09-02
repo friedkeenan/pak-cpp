@@ -131,79 +131,6 @@ namespace pak {
             or std::convertible_to<const From, To>
         );
 
-        template<typename Expected, typename OtherExpected>
-        concept expected_constructible_from_expected = []() {
-            using Value = Expected::value_type;
-
-            static constexpr auto [...Errors] = [:
-                std::meta::reflect_constant_array(
-                    template_arguments_of(^^Expected)
-                        | std::views::drop(1)
-                )
-            :];
-
-            using UnqualifiedOtherExpected = std::remove_cvref_t<OtherExpected>;
-
-            using OtherValue = decltype(*std::declval<OtherExpected>());
-
-            static constexpr auto [...OtherErrors] = [:
-                std::meta::reflect_constant_array(
-                    template_arguments_of(dealias(^^UnqualifiedOtherExpected))
-                        | std::views::drop(1)
-                )
-            :];
-
-            if (sizeof...(OtherErrors) != sizeof...(Errors)) {
-                return false;
-            }
-
-            if (std::is_void_v<Value>) {
-                if (not std::is_void_v<OtherValue>) {
-                    return false;
-                }
-            } else {
-                if (not std::is_constructible_v<
-                    typename Expected::_storage_t,
-
-                    const std::in_place_index_t<0> &,
-
-                    OtherValue
-                >) {
-                    return false;
-                }
-
-                if (
-                    not std::same_as<std::remove_cv_t<Value>, bool>
-
-                    and impl::convertible_from_any_value_category<
-                        Value,
-                        UnqualifiedOtherExpected
-                    >
-                ) {
-                    return false;
-                }
-            }
-
-            return (
-                (
-                    std::is_constructible_v<
-                        typename[: Errors :], typename[: OtherErrors :]
-                    >
-
-                    and ...
-                )
-
-                and not (
-                    impl::constructible_from_any_value_category<
-                        std::unexpected<typename[: Errors :]>,
-                        UnqualifiedOtherExpected
-                    >
-
-                    or ...
-                )
-            );
-        }();
-
         template<typename Expected, typename F>
         concept expected_invocable_with_value = (
             (
@@ -360,6 +287,69 @@ namespace pak {
 
             return true;
         }
+
+        template<typename Expected, typename OtherExpected>
+        concept expected_can_subsume = []() {
+            using Value = Expected::value_type;
+
+            static constexpr auto [...Errors] = [:
+                std::meta::reflect_constant_array(
+                    template_arguments_of(^^Expected)
+                        | std::views::drop(1)
+                )
+            :];
+
+            using UnqualifiedOtherExpected = std::remove_cvref_t<OtherExpected>;
+
+            using OtherValue = decltype(*std::declval<OtherExpected>());
+
+            static constexpr auto [...OtherErrors] = [:
+                std::meta::reflect_constant_array(
+                    template_arguments_of(dealias(^^UnqualifiedOtherExpected))
+                        | std::views::drop(1)
+                )
+            :];
+
+            if (not impl::can_subsume_errors<Expected, typename[: OtherErrors :]...>()) {
+                return false;
+            }
+
+            if (std::is_void_v<Value>) {
+                if (not std::is_void_v<OtherValue>) {
+                    return false;
+                }
+            } else {
+                if (not std::is_constructible_v<
+                    typename Expected::_storage_t,
+
+                    const std::in_place_index_t<0> &,
+
+                    OtherValue
+                >) {
+                    return false;
+                }
+
+                if (
+                    not std::same_as<std::remove_cv_t<Value>, bool>
+
+                    and impl::convertible_from_any_value_category<
+                        Value,
+                        UnqualifiedOtherExpected
+                    >
+                ) {
+                    return false;
+                }
+            }
+
+            return not (
+                impl::constructible_from_any_value_category<
+                    std::unexpected<typename[: Errors :]>,
+                    UnqualifiedOtherExpected
+                >
+
+                or ...
+            );
+        }();
 
     }
 
@@ -561,23 +551,31 @@ namespace pak {
         }
 
         /*
-            When converting from another 'expected',
-            we maintain the same storage index that
-            the source 'expected' has.
+            The constructor from another 'expected'
+            is the "subsuming" constructor, which
+            subsumes the value and the errors of
+            the source-expected to those of the
+            destination-expected.
 
-            Our value must be constructible from the
-            source value, and each error must be
-            constructible from each source error at
-            the same index.
+            The errors in the source-expected
+            must all convert to distinct error
+            alternatives in the destination-expected,
+            since if the errors are oroiginally
+            two different alternatives, then it's
+            presumably for a reason and should
+            persist into the destination-expected.
 
-            And so errors will not hop between
-            indices, and we can be basically
-            confident that no semantic meaning
-            is being tossed out when converting.
+            We have the subsumption operation as
+            a constructor so that when the
+            destination-expected is the same type
+            as the source-expected, then it will
+            instead use the copy/move constructor,
+            or, if the source-expected is a prvalue,
+            then no move is performed at all.
         */
         template<typename OtherValue, typename... OtherErrors>
         requires (
-            impl::expected_constructible_from_expected<
+            impl::expected_can_subsume<
                 expected,
 
                 const expected<OtherValue, OtherErrors...> &
@@ -589,31 +587,32 @@ namespace pak {
                 expected
             >
         )
-        constexpr
-            explicit(
-                not std::convertible_to<
-                    /*
-                        NOTE: We use 'add_lvalue_reference_t'
-                        so that 'void' values get handled correctly.
-                    */
-                    std::add_lvalue_reference_t<const OtherValue>,
-                    Value
-                >
-
-                or not (std::convertible_to<const OtherErrors &, Errors> and ...)
-            )
-        expected(const expected<OtherValue, OtherErrors...> &other)
+        constexpr explicit expected(const expected<OtherValue, OtherErrors...> &other)
         :
             _storage(other._storage.visit_index([&](auto index) {
-                return _storage_t(
-                    std::in_place_index<index>, other._storage.get_unchecked(index)
-                );
+                if constexpr (index == 0) {
+                    return _storage_t(
+                        std::in_place_index<0>,
+
+                        other._storage.get_unchecked(index)
+                    );
+                } else {
+                    static constexpr auto ConversionIndex = _errors_t::template conversion_index<
+                        const OtherErrors...[index - 1] &
+                    >;
+
+                    return _storage_t(
+                        std::in_place_index<ConversionIndex + 1>,
+
+                        other._storage.get_unchecked(index)
+                    );
+                }
             }))
         {}
 
         template<typename OtherValue, typename... OtherErrors>
         requires (
-            impl::expected_constructible_from_expected<
+            impl::expected_can_subsume<
                 expected,
 
                 expected<OtherValue, OtherErrors...>
@@ -625,21 +624,26 @@ namespace pak {
                 expected
             >
         )
-        constexpr
-            explicit(
-                not std::convertible_to<
-                    OtherValue,
-                    Value
-                >
-
-                or not (std::convertible_to<OtherErrors, Errors> and ...)
-            )
-        expected(expected<OtherValue, OtherErrors...> &&other)
+        constexpr explicit expected(expected<OtherValue, OtherErrors...> &&other)
         :
             _storage(other._storage.visit_index([&](auto index) {
-                return _storage_t(
-                    std::in_place_index<index>, std::move(other._storage).get_unchecked(index)
-                );
+                if constexpr (index == 0) {
+                    return _storage_t(
+                        std::in_place_index<0>,
+
+                        std::move(other)._storage.get_unchecked(index)
+                    );
+                } else {
+                    static constexpr auto ConversionIndex = _errors_t::template conversion_index<
+                        OtherErrors...[index - 1]
+                    >;
+
+                    return _storage_t(
+                        std::in_place_index<ConversionIndex + 1>,
+
+                        std::move(other)._storage.get_unchecked(index)
+                    );
+                }
             }))
         {}
 
@@ -1333,47 +1337,6 @@ namespace pak {
             actually be compared against.
         */
     };
-
-    export template<impl::expected_specialization NewResult, typename Value, typename... Errors>
-    requires (
-        (
-            (std::is_void_v<Value> and std::is_void_v<typename NewResult::value_type>)
-
-            or std::constructible_from<NewResult, const std::in_place_t &, Value>
-        )
-
-        and impl::can_subsume_errors<NewResult, Errors...>()
-    )
-    constexpr auto subsume_result_to(pak::expected<Value, Errors...> &&source) -> NewResult {
-        if constexpr (std::same_as<NewResult, pak::expected<Value, Errors...>>) {
-            return std::move(source);
-        } else {
-            return source._storage.visit_index([&](auto index) {
-                if constexpr (index == 0) {
-                    if constexpr (std::is_void_v<Value>) {
-                        return NewResult();
-                    } else {
-                        return NewResult(
-                            std::in_place,
-                            std::move(source)._storage.get_unchecked(index)
-                        );
-                    }
-                } else {
-                    static constexpr auto ConversionIndex = NewResult::_errors_t::template conversion_index<
-                        Errors...[index - 1]
-                    >;
-
-                    return NewResult(
-                        std::unexpect,
-
-                        std::in_place_index<ConversionIndex>,
-
-                        std::move(source)._storage.get_unchecked(index)
-                    );
-                }
-            });
-        }
-    }
 
     export template<impl::expected_specialization NewResult, typename Value, typename... Errors>
     requires (impl::can_subsume_errors<NewResult, Errors...>())
