@@ -331,6 +331,36 @@ namespace pak {
             and (std::is_void_v<Value> == std::is_void_v<typename T::value_type>)
         );
 
+        template<typename Expected, typename... OtherErrors>
+        consteval auto can_subsume_errors() -> bool {
+            auto conversion_indices = std::vector<std::size_t>();
+
+            template for (constexpr auto Index : std::views::indices(sizeof...(OtherErrors))) {
+                using Error = OtherErrors...[Index];
+
+                if (not requires {
+                    Expected::_errors_t::template conversion_index<Error>;
+                }) {
+                    return false;
+                }
+
+                const auto conversion_index = Expected::_errors_t::template conversion_index<Error>;
+
+                /*
+                    If two errors would convert to
+                    the same alternative, then the
+                    errors cannot be subsumed.
+                */
+                if (std::ranges::contains(conversion_indices, conversion_index)) {
+                    return false;
+                }
+
+                conversion_indices.push_back(conversion_index);
+            }
+
+            return true;
+        }
+
     }
 
     /*
@@ -1312,51 +1342,41 @@ namespace pak {
             or std::constructible_from<NewResult, const std::in_place_t &, Value>
         )
 
-        and (
-            /* Every source error is convertible to an error in the new result. */
-            requires {
-                NewResult::_errors_t::template conversion_index<Errors>;
-            }
-
-            and ...
-        )
+        and impl::can_subsume_errors<NewResult, Errors...>()
     )
     constexpr auto subsume_result_to(pak::expected<Value, Errors...> &&source) -> NewResult {
-        return source._storage.visit_index([&](auto index) {
-            if constexpr (index == 0) {
-                if constexpr (std::is_void_v<Value>) {
-                    return NewResult();
+        if constexpr (std::same_as<NewResult, pak::expected<Value, Errors...>>) {
+            return std::move(source);
+        } else {
+            return source._storage.visit_index([&](auto index) {
+                if constexpr (index == 0) {
+                    if constexpr (std::is_void_v<Value>) {
+                        return NewResult();
+                    } else {
+                        return NewResult(
+                            std::in_place,
+                            std::move(source)._storage.get_unchecked(index)
+                        );
+                    }
                 } else {
+                    static constexpr auto ConversionIndex = NewResult::_errors_t::template conversion_index<
+                        Errors...[index - 1]
+                    >;
+
                     return NewResult(
-                        std::in_place,
+                        std::unexpect,
+
+                        std::in_place_index<ConversionIndex>,
+
                         std::move(source)._storage.get_unchecked(index)
                     );
                 }
-            } else {
-                static constexpr auto ConversionIndex = NewResult::_errors_t::template conversion_index<
-                    Errors...[index - 1]
-                >;
-
-                return NewResult(
-                    std::unexpect,
-
-                    std::in_place_index<ConversionIndex>,
-
-                    std::move(source)._storage.get_unchecked(index)
-                );
-            }
-        });
+            });
+        }
     }
 
     export template<impl::expected_specialization NewResult, typename Value, typename... Errors>
-    requires (
-        /* Every source error is convertible to an error in the new result. */
-        requires {
-            NewResult::_errors_t::template conversion_index<Errors>;
-        }
-
-        and ...
-    )
+    requires (impl::can_subsume_errors<NewResult, Errors...>())
     constexpr auto subsume_error_to(pak::expected<Value, Errors...> &&source) -> NewResult
         PAK_PRE(source.has_error())
     {
