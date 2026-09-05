@@ -307,6 +307,9 @@ namespace pak {
                 std::meta::reflect_constant_array(
                     template_arguments_of(dealias(^^UnqualifiedOtherExpected))
                         | std::views::drop(1)
+                        | std::views::transform([](std::meta::info error) {
+                            return impl::copy_cvref(^^OtherExpected, error);
+                        })
                 )
             :];
 

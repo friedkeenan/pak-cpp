@@ -25,4 +25,24 @@ namespace pak::impl {
         );
     }
 
+    consteval auto copy_cvref(std::meta::info source, std::meta::info destination) -> std::meta::info {
+        destination = remove_cvref(destination);
+
+        if (is_lvalue_reference_type(source)) {
+            destination = add_lvalue_reference(destination);
+        } else if (is_rvalue_reference_type(source)) {
+            destination = add_rvalue_reference(destination);
+        }
+
+        if (is_const_type(source)) {
+            destination = add_const(destination);
+        }
+
+        if (is_volatile_type(source)) {
+            destination = add_volatile(destination);
+        }
+
+        return destination;
+    }
+
 }
