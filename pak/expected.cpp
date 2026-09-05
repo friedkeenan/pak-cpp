@@ -357,6 +357,14 @@ namespace pak {
     }
 
     /*
+        A tag for a constructor which subsumes
+        the errors of one 'expected' to another's.
+    */
+    export struct subsume_error_t {};
+
+    export constexpr inline auto subsume_error = pak::subsume_error_t{};
+
+    /*
         NOTE: We roll the 'void' value specialization
         into the primary template, instead
         of using a partial specialization.
@@ -636,6 +644,46 @@ namespace pak {
 
                         std::move(other)._storage.get_unchecked(index)
                     );
+                } else {
+                    static constexpr auto ConversionIndex = _errors_t::template conversion_index<
+                        OtherErrors...[index - 1]
+                    >;
+
+                    return _storage_t(
+                        std::in_place_index<ConversionIndex + 1>,
+
+                        std::move(other)._storage.get_unchecked(index)
+                    );
+                }
+            }))
+        {}
+
+        /*
+            This is the same as the normal subsuming
+            constructor, except that it will not
+            subsume the value, only the errors.
+
+            Accordingly, it has a precondition that
+            the source-expected holds an error.
+
+            NOTE: We only accept an rvalue source-expected,
+            since I only anticipate this being useful
+            when the source-expected is no longer useful.
+
+            The normal subsuming constructor would
+            do this as well, except that it's intended
+            for it to have the same API as the special
+            member constructors, so it seems sensible
+            to have it accept an lvalue source-expected.
+        */
+        template<typename OtherValue, typename... OtherErrors>
+        requires (impl::can_subsume_errors<expected, OtherErrors...>())
+        constexpr explicit expected(pak::subsume_error_t, expected<OtherValue, OtherErrors...> &&other)
+            PAK_PRE(other.has_error())
+        :
+            _storage(other._storage.visit_index([&](auto index) -> _storage_t {
+                if constexpr (index == 0) {
+                    std::unreachable();
                 } else {
                     static constexpr auto ConversionIndex = _errors_t::template conversion_index<
                         OtherErrors...[index - 1]
@@ -1340,30 +1388,6 @@ namespace pak {
             actually be compared against.
         */
     };
-
-    export template<impl::expected_specialization NewResult, typename Value, typename... Errors>
-    requires (impl::can_subsume_errors<NewResult, Errors...>())
-    constexpr auto subsume_error_to(pak::expected<Value, Errors...> &&source) -> NewResult
-        PAK_PRE(source.has_error())
-    {
-        return source._storage.visit_index([&](auto index) -> NewResult {
-            if constexpr (index == 0) {
-                std::unreachable();
-            } else {
-                static constexpr auto ConversionIndex = NewResult::_errors_t::template conversion_index<
-                    Errors...[index - 1]
-                >;
-
-                return NewResult(
-                    std::unexpect,
-
-                    std::in_place_index<ConversionIndex>,
-
-                    std::move(source)._storage.get_unchecked(index)
-                );
-            }
-        });
-    }
 
     export struct expected_rebinder {
         std::meta::info              _value_type;
