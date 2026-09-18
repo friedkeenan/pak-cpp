@@ -17,6 +17,7 @@ import std;
 
 import :const_error;
 import :variant;
+
 import :impl.concepts;
 import :impl.meta;
 
@@ -258,31 +259,27 @@ namespace pak {
             and (std::is_void_v<Value> == std::is_void_v<typename T::value_type>)
         );
 
-        template<typename Expected, typename... OtherErrors>
-        consteval auto can_subsume_errors() -> bool {
+        template<typename Expected, std::meta::reflection_range R = std::initializer_list<std::meta::info>>
+        consteval auto can_subsume_errors(R &&other_errors) -> bool {
             auto conversion_indices = std::vector<std::size_t>();
 
-            template for (constexpr auto Index : std::views::indices(sizeof...(OtherErrors))) {
-                using Error = OtherErrors...[Index];
-
-                if (not requires {
-                    Expected::_errors_t::template conversion_index<Error>;
-                }) {
+            for (const auto error : std::forward<R>(other_errors)) {
+                if (not Expected::_errors_t::has_conversion_index(error)) {
                     return false;
                 }
 
-                const auto conversion_index = Expected::_errors_t::template conversion_index<Error>;
+                const auto index = Expected::_errors_t::conversion_index_of(error);
 
                 /*
                     If two errors would convert to
                     the same alternative, then the
                     errors cannot be subsumed.
                 */
-                if (std::ranges::contains(conversion_indices, conversion_index)) {
+                if (std::ranges::contains(conversion_indices, index)) {
                     return false;
                 }
 
-                conversion_indices.push_back(conversion_index);
+                conversion_indices.push_back(index);
             }
 
             return true;
@@ -303,17 +300,13 @@ namespace pak {
 
             using OtherValue = decltype(*std::declval<OtherExpected>());
 
-            static constexpr auto [...OtherErrors] = [:
-                std::meta::reflect_constant_array(
-                    template_arguments_of(dealias(^^UnqualifiedOtherExpected))
-                        | std::views::drop(1)
-                        | std::views::transform([](std::meta::info error) {
-                            return impl::copy_cvref(^^OtherExpected, error);
-                        })
-                )
-            :];
+            const auto other_errors = template_arguments_of(dealias(^^UnqualifiedOtherExpected))
+                | std::views::drop(1)
+                | std::views::transform([](std::meta::info error) {
+                    return impl::copy_cvref(^^OtherExpected, error);
+                });
 
-            if (not impl::can_subsume_errors<Expected, typename[: OtherErrors :]...>()) {
+            if (not impl::can_subsume_errors<Expected>(other_errors)) {
                 return false;
             }
 
@@ -527,19 +520,19 @@ namespace pak {
             return self;
         }
 
-        template<typename Other, std::size_t ErrorIndex = _errors_t::template conversion_index<const Other &>>
+        template<typename Other, std::size_t ErrorIndex = _errors_t::conversion_index_of(^^const Other &)>
         constexpr explicit(false) expected(const std::unexpected<Other> &error)
         :
             _storage(std::in_place_index<ErrorIndex + 1>, error.error())
         {}
 
-        template<typename Other, std::size_t ErrorIndex = _errors_t::template conversion_index<Other>>
+        template<typename Other, std::size_t ErrorIndex = _errors_t::conversion_index_of(^^Other)>
         constexpr explicit(false) expected(std::unexpected<Other> &&error)
         :
             _storage(std::in_place_index<ErrorIndex + 1>, std::move(error).error())
         {}
 
-        template<typename Other, std::size_t ErrorIndex = _errors_t::template conversion_index<const Other &>>
+        template<typename Other, std::size_t ErrorIndex = _errors_t::conversion_index_of(^^const Other &)>
         constexpr auto operator =(this expected &self, const std::unexpected<Other> &error) -> expected &
             requires (requires {
                 self._storage.assign(pak::index<ErrorIndex + 1>, error.error());
@@ -550,7 +543,7 @@ namespace pak {
             return self;
         }
 
-        template<typename Other, std::size_t ErrorIndex = _errors_t::template conversion_index<Other>>
+        template<typename Other, std::size_t ErrorIndex = _errors_t::conversion_index_of(^^Other)>
         constexpr auto operator =(this expected &self, std::unexpected<Other> &&error) -> expected &
             requires (requires {
                 self._storage.assign(pak::index<ErrorIndex + 1>, std::move(error).error());
@@ -608,9 +601,9 @@ namespace pak {
                         other._storage.get_unchecked(index)
                     );
                 } else {
-                    static constexpr auto ConversionIndex = _errors_t::template conversion_index<
-                        const OtherErrors...[index - 1] &
-                    >;
+                    static constexpr auto ConversionIndex = _errors_t::conversion_index_of(
+                        ^^const OtherErrors...[index - 1] &
+                    );
 
                     return _storage_t(
                         std::in_place_index<ConversionIndex + 1>,
@@ -645,9 +638,9 @@ namespace pak {
                         std::move(other)._storage.get_unchecked(index)
                     );
                 } else {
-                    static constexpr auto ConversionIndex = _errors_t::template conversion_index<
-                        OtherErrors...[index - 1]
-                    >;
+                    static constexpr auto ConversionIndex = _errors_t::conversion_index_of(
+                        ^^OtherErrors...[index - 1] &&
+                    );
 
                     return _storage_t(
                         std::in_place_index<ConversionIndex + 1>,
@@ -673,11 +666,11 @@ namespace pak {
             The normal subsuming constructor would
             do this as well, except that it's intended
             for it to have the same API as the special
-            member constructors, so it seems sensible
-            to have it accept an lvalue source-expected.
+            member constructors, so it seems sensible for
+            it to accept an lvalue source-expected too.
         */
         template<typename OtherValue, typename... OtherErrors>
-        requires (impl::can_subsume_errors<expected, OtherErrors...>())
+        requires (impl::can_subsume_errors<expected>({^^OtherErrors...}))
         constexpr explicit expected(pak::subsume_error_t, expected<OtherValue, OtherErrors...> &&other)
             PAK_PRE(other.has_error())
         :
@@ -685,9 +678,9 @@ namespace pak {
                 if constexpr (index == 0) {
                     std::unreachable();
                 } else {
-                    static constexpr auto ConversionIndex = _errors_t::template conversion_index<
-                        OtherErrors...[index - 1]
-                    >;
+                    static constexpr auto ConversionIndex = _errors_t::conversion_index_of(
+                        ^^OtherErrors...[index - 1] &&
+                    );
 
                     return _storage_t(
                         std::in_place_index<ConversionIndex + 1>,
@@ -890,7 +883,7 @@ namespace pak {
             return std::forward<Other>(other);
         }
 
-        template<typename Other, std::size_t ErrorIndex = _errors_t::template conversion_index<Other>>
+        template<typename Other, std::size_t ErrorIndex = _errors_t::conversion_index_of(^^Other)>
         constexpr auto error_or(this const expected &self, Other &&other) -> pak::variant<Errors...>
             requires (std::is_constructible_v<Errors, const Errors &> and ...)
         {
@@ -911,7 +904,7 @@ namespace pak {
             });
         }
 
-        template<typename Other, std::size_t ErrorIndex = _errors_t::template conversion_index<Other>>
+        template<typename Other, std::size_t ErrorIndex = _errors_t::conversion_index_of(^^Other)>
         constexpr auto error_or(this expected &&self, Other &&other) -> pak::variant<Errors...>
             requires (std::is_constructible_v<Errors, Errors> and ...)
         {

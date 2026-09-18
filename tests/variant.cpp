@@ -658,56 +658,55 @@ constexpr auto test_in_place_type_reference() -> void {
     >);
 }
 
-template<typename Variant, typename Other>
-concept has_conversion_index = requires {
-    Variant::template conversion_index<Other>;
-};
-
 [[=pak::test]]
 constexpr auto test_conversion_index() -> void {
     using single_t = pak::variant<int>;
 
-    static_assert(has_conversion_index<single_t, int>);
-    static_assert(single_t::conversion_index<int> == 0);
+    static_assert(single_t::has_conversion_index(^^int));
+    static_assert(single_t::conversion_index_of(^^int) == 0);
 
-    static_assert(has_conversion_index<single_t, short>);
-    static_assert(single_t::conversion_index<short> == 0);
+    static_assert(single_t::has_conversion_index(^^short));
+    static_assert(single_t::conversion_index_of(^^short) == 0);
 
-    static_assert(not has_conversion_index<single_t, int *>);
+    static_assert(not single_t::has_conversion_index(^^int *));
 
-    static_assert(not has_conversion_index<single_t, unsigned int>);
+    static_assert(not single_t::has_conversion_index(^^unsigned int));
 
     using single_ref_t = pak::variant<const int &>;
 
-    static_assert(has_conversion_index<single_ref_t, converting_from_nontemporary>);
-    static_assert(single_ref_t::conversion_index<converting_from_nontemporary> == 0);
+    static_assert(single_ref_t::has_conversion_index(^^converting_from_nontemporary));
+    static_assert(single_ref_t::conversion_index_of(^^converting_from_nontemporary) == 0);
 
-    static_assert(not has_conversion_index<single_ref_t, converting_from_temporary>);
+    static_assert(not single_ref_t::has_conversion_index(^^converting_from_temporary));
 
     using multi_t = pak::variant<int, char>;
 
-    static_assert(has_conversion_index<multi_t, int>);
-    static_assert(multi_t::conversion_index<int> == 0);
+    static_assert(multi_t::has_conversion_index(^^int));
+    static_assert(multi_t::conversion_index_of(^^int) == 0);
 
-    static_assert(has_conversion_index<multi_t, char>);
-    static_assert(multi_t::conversion_index<char> == 1);
+    static_assert(multi_t::has_conversion_index(^^char));
+    static_assert(multi_t::conversion_index_of(^^char) == 1);
 
-    static_assert(has_conversion_index<multi_t, short>);
-    static_assert(multi_t::conversion_index<short> == 0);
+    static_assert(multi_t::has_conversion_index(^^short));
+    static_assert(multi_t::conversion_index_of(^^short) == 0);
 
-    static_assert(not has_conversion_index<multi_t, int *>);
+    static_assert(not multi_t::has_conversion_index(^^int *));
 
-    static_assert(not has_conversion_index<multi_t, unsigned int>);
+    static_assert(not multi_t::has_conversion_index(^^unsigned int));
 
     using multi_ref_t = pak::variant<char, const int &>;
 
-    static_assert(has_conversion_index<multi_ref_t, converting_from_nontemporary>);
-    static_assert(multi_ref_t::conversion_index<converting_from_nontemporary> == 1);
+    static_assert(multi_ref_t::has_conversion_index(^^converting_from_nontemporary));
+    static_assert(multi_ref_t::conversion_index_of(^^converting_from_nontemporary) == 1);
 
-    static_assert(not has_conversion_index<multi_ref_t, converting_from_temporary>);
+    static_assert(not multi_ref_t::has_conversion_index(^^converting_from_temporary));
 
-    static_assert(has_conversion_index<multi_ref_t, char>);
-    static_assert(multi_ref_t::conversion_index<char> == 0);
+    static_assert(multi_ref_t::has_conversion_index(^^char));
+    static_assert(multi_ref_t::conversion_index_of(^^char) == 0);
+
+    using empty_t = pak::variant<>;
+
+    static_assert(not empty_t::has_conversion_index(^^int));
 }
 
 [[=pak::test]]

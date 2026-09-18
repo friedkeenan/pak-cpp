@@ -21,7 +21,10 @@ export module pak:variant;
 
 import std;
 
+import :const_error;
+
 import :impl.concepts;
+import :impl.meta;
 import :impl.recursive_union;
 
 namespace pak {
@@ -343,6 +346,23 @@ namespace pak {
             };
         }();
 
+        template<typename T, typename... Choices>
+        constexpr inline std::size_t resolve_conversion_index = decltype(
+            impl::variant_converion_index_resolver<T, Choices...>(
+                std::declval<T>()
+            )
+        )::value;
+
+        consteval auto conversion_index_of(std::meta::info other_type, std::initializer_list<std::meta::info> choices) -> std::size_t {
+            auto args = std::vector(std::from_range, choices);
+
+            args.insert(args.begin(), other_type);
+
+            return extract<std::size_t>(substitute(
+                ^^impl::resolve_conversion_index, args
+            ));
+        }
+
         template<typename T>
         constexpr inline bool is_in_place_specialization = false;
 
@@ -435,11 +455,33 @@ namespace pak {
             return true;
         }
 
-        template<typename Other>
-        requires (std::invocable<decltype(impl::variant_converion_index_resolver<Other, Types...>) &, Other>)
-        static constexpr std::size_t conversion_index = decltype(
-            impl::variant_converion_index_resolver<Other, Types...>(std::declval<Other>())
-        )::value;
+        static consteval auto has_conversion_index(std::meta::info other_type) -> bool {
+            if (not is_type(other_type)) {
+                pak::const_error(
+                    "Provided reflection is not a type",
+
+                    {other_type}
+                );
+            }
+
+            const auto resolver = substitute(^^impl::variant_converion_index_resolver, {
+                other_type, ^^Types...
+            });
+
+            return is_invocable_type(add_lvalue_reference(type_of(resolver)), {other_type});
+        }
+
+        static consteval auto conversion_index_of(std::meta::info other_type) -> std::size_t {
+            if (not has_conversion_index(other_type)) {
+                pak::const_error(
+                    "Provided type has no conversion index for the variant",
+
+                    {^^variant, other_type}
+                );
+            }
+
+            return impl::conversion_index_of(other_type, {^^Types...});
+        }
 
         _value_storage _values;
         _index_type    _index;
@@ -638,7 +680,7 @@ namespace pak {
             _index(Index)
         {}
 
-        template<typename Other, std::size_t Index = conversion_index<Other>>
+        template<typename Other, std::size_t Index = conversion_index_of(^^Other)>
         requires (
             impl::variant_constructible_from<Types...[Index], Other>
 
@@ -648,7 +690,7 @@ namespace pak {
         )
         constexpr explicit(false) variant(Other &&other) : variant(std::in_place_index<Index>, std::forward<Other>(other)) {}
 
-        template<typename Other, std::size_t Index = conversion_index<Other>>
+        template<typename Other, std::size_t Index = conversion_index_of(^^Other)>
         requires (
             impl::variant_assignable_from<Types...[Index], Other>
 
@@ -1364,8 +1406,29 @@ namespace pak {
     struct variant<T> {
         using _value_type = [: impl::adapt_for_variant(^^T) :];
 
-        template<impl::variant_convertible_to<T> Other>
-        static constexpr std::size_t conversion_index = 0;
+        static consteval auto has_conversion_index(std::meta::info other_type) -> bool {
+            if (not is_type(other_type)) {
+                pak::const_error(
+                    "Provided reflection is not a type",
+
+                    {other_type}
+                );
+            }
+
+            return impl::satisfies(^^impl::variant_convertible_to, {other_type, ^^T});
+        }
+
+        static consteval auto conversion_index_of(std::meta::info other_type) -> std::size_t {
+            if (not has_conversion_index(other_type)) {
+                pak::const_error(
+                    "Provided type has no conversion index for the variant",
+
+                    {^^variant, other_type}
+                );
+            }
+
+            return 0;
+        }
 
         _value_type _value;
 
@@ -1782,16 +1845,27 @@ namespace pak {
     */
     template<>
     struct variant<> {
-        /*
-            There are no conversions available for an empty variant.
+        static consteval auto has_conversion_index(std::meta::info other_type) -> bool {
+            if (not is_type(other_type)) {
+                pak::const_error(
+                    "Provided reflection is not a type",
 
-            However, we still provide this inert variable
-            template in order to provide a consistent
-            interface which is suitable for SFINAE usecases.
-        */
-        template<typename T>
-        requires (false)
-        static constexpr std::size_t conversion_index = -1;
+                    {other_type}
+                );
+            }
+
+            return false;
+        }
+
+        static consteval auto conversion_index_of(std::meta::info other_type) -> std::size_t {
+            pak::const_error(
+                "An empty variant has no index to convert to",
+
+                {other_type}
+            );
+
+            return -1;
+        }
 
         constexpr ~variant() = default;
 
