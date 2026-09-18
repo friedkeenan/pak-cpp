@@ -1863,8 +1863,6 @@ namespace pak {
 
                 {other_type}
             );
-
-            return -1;
         }
 
         constexpr ~variant() = default;

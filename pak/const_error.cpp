@@ -41,14 +41,28 @@ namespace pak {
 
     }
 
+    /*
+        Calling this will cause the compiler
+        to abort the constant evaluation,
+        yielding a compiler error with some
+        helpful information in the diagnostic.
+
+        NOTE: The error that this function
+        causes is suitable for use with
+        SFINAE, so calling this during
+        template substitution is able to
+        trim an overload from its overload set.
+    */
     export template<std::meta::reflection_range R = std::initializer_list<std::meta::info>>
+    [[noreturn]]
     consteval auto const_error(std::string_view what, R &&extra_info) -> void {
         const auto error_fn = impl::make_const_error_function(what, std::forward<R>(extra_info));
 
         error_fn();
     }
 
-    export consteval auto const_error(std::string_view what) -> void {
+    export [[noreturn]]
+    consteval auto const_error(std::string_view what) -> void {
         pak::const_error(what, {});
     }
 
