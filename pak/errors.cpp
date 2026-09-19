@@ -5,7 +5,7 @@ import std;
 namespace pak::error {
 
     /*
-        An error conveying that a read operation
+        An error indicating that a read operation
         only managed to read a certain number of bytes.
 
         TODO: Mark as an EOF error.
@@ -15,6 +15,18 @@ namespace pak::error {
         std::size_t num_bytes_read;
 
         constexpr auto operator ==(const partial_read &) const -> bool = default;
+    };
+
+    /*
+        An error indicating that a supplied
+        integer value was outside the value
+        range for marshaling the integer.
+    */
+    export struct exceeded_integer_range {
+        int  bit_width;
+        bool is_signed;
+
+        constexpr auto operator ==(const exceeded_integer_range &) const -> bool = default;
     };
 
 }

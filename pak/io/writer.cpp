@@ -4,22 +4,8 @@ import std;
 
 import :byte;
 import :expected;
-import :impl.dummy_range;
 
 namespace pak {
-
-    export template<typename T>
-    concept byte_range = (
-        std::ranges::input_range<T>
-
-        and std::same_as<std::ranges::range_value_t<T>, pak::byte>
-    );
-
-    namespace impl {
-
-        using dummy_byte_range = impl::dummy_range<pak::byte>;
-
-    }
 
     /* Forward declare. */
     export template<typename Derived>
@@ -37,13 +23,29 @@ namespace pak {
             pak::writer_interface<std::remove_cvref_t<T>>
         >
 
-        and requires(T &writer) {
-            { writer.write_exactly_impl(std::declval<      impl::dummy_byte_range &>()) } -> impl::void_expected;
-            { writer.write_exactly_impl(std::declval<const impl::dummy_byte_range &>()) } -> impl::void_expected;
-            { writer.write_exactly_impl(std::declval<      impl::dummy_byte_range  >()) } -> impl::void_expected;
-            { writer.write_exactly_impl(std::declval<const impl::dummy_byte_range  >()) } -> impl::void_expected;
+        and requires(T &writer, const std::span<const pak::byte> input) {
+            { writer.write_exactly_impl(input) } -> impl::void_expected;
         }
     );
+
+    export template<pak::writer W>
+    using writer_result = decltype(
+        std::declval<W &>().write_exactly_impl(std::declval<const std::span<const pak::byte> &>())
+    );
+
+    export consteval auto rebind_writer_result(std::meta::info writer_type) -> pak::expected_rebinder {
+        if (not impl::satisfies(^^pak::writer, {writer_type})) {
+            pak::const_error(
+                "Provided type does not model 'pak::writer'",
+
+                {writer_type}
+            );
+        }
+
+        return pak::expected_rebinder(substitute(
+            ^^pak::writer_result, {writer_type}
+        ));
+    }
 
     export template<typename Derived>
     requires (
@@ -52,10 +54,10 @@ namespace pak {
         and std::same_as<std::remove_cvref_t<Derived>, Derived>
     )
     struct writer_interface {
-        constexpr auto write_exactly(this Derived &self, pak::byte_range auto &&bytes) -> auto
+        constexpr auto write_exactly(this Derived &self, const std::span<const pak::byte> input) -> auto
             requires (pak::writer<Derived>)
         {
-            return self.write_exactly_impl(std::forward<decltype(bytes)>(bytes));
+            return self.write_exactly_impl(input);
         }
     };
 
@@ -67,7 +69,7 @@ namespace pak {
 
             dummy_writer() = delete;
 
-            auto write_exactly_impl(this dummy_writer, pak::byte_range auto &&) -> pak::expected<void, error>;
+            auto write_exactly_impl(this dummy_writer, std::span<const pak::byte>) -> pak::expected<void, error>;
         };
 
     }

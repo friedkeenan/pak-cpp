@@ -18,6 +18,8 @@ namespace pak {
         Additionally, 'pak::byte' has an invariant
         that it will only ever hold an 8-bit value,
         explained in the static assert message below.
+
+        TODO: Use 'unsigned _BitInt(8)' eventually.
     */
     export enum class byte : unsigned char {};
 
@@ -126,5 +128,19 @@ namespace pak {
             ~static_cast<unsigned int>(value)
         );
     }
+
+    export template<typename T>
+    concept byte_range = std::ranges::input_range<T> and std::same_as<
+        std::ranges::range_value_t<T>,
+
+        pak::byte
+    >;
+
+    export template<typename T>
+    concept byte_iterator = std::input_iterator<T> and std::same_as<
+        std::iter_value_t<T>,
+
+        pak::byte
+    >;
 
 }

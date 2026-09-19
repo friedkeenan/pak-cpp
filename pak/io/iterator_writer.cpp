@@ -24,11 +24,8 @@ namespace pak {
             sentinel, and so we do not specify
             any error cases for the write operation.
         */
-        constexpr auto write_exactly_impl(this iterator_writer &self, pak::byte_range auto &&bytes) -> pak::expected<void> {
-            self._iter = std::ranges::copy(
-                std::forward<decltype(bytes)>(bytes),
-                self._iter
-            ).out;
+        constexpr auto write_exactly_impl(this iterator_writer &self, const std::span<const pak::byte> input) -> pak::expected<void> {
+            self._iter = std::ranges::copy(input, self._iter).out;
 
             return {};
         }

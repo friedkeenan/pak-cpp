@@ -73,7 +73,14 @@ namespace pak {
             return self.unpack_impl(reader);
         }
 
-        constexpr auto pack(this const Derived &self, pak::writer auto &writer, const impl::data_type_value<Derived> &value) -> auto
+        /*
+            We introduce a dependent 'Self' type to
+            delay accessing the 'value_type' of 'Derived',
+            and we make it impossible to specify
+            by putting it behind an undeduced pack.
+        */
+        template<typename..., typename Self = Derived>
+        constexpr auto pack(this const Derived &self, pak::writer auto &writer, const Self::value_type &value) -> auto
             requires (pak::data_type<Derived>)
         {
             return self.pack_impl(writer, value);

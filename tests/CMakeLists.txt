@@ -5,4 +5,6 @@ pak_test(expected)
 pak_test(io/iterator_writer)
 pak_test(io/range_reader)
 
+pak_test(types/integer)
+
 pak_test(variant)

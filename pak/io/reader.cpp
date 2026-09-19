@@ -28,6 +28,25 @@ namespace pak {
         }
     );
 
+    export template<pak::reader R>
+    using reader_result = decltype(
+        std::declval<R &>().read_exactly_impl(std::declval<const std::span<pak::byte> &>())
+    );
+
+    export consteval auto rebind_reader_result(std::meta::info reader_type) -> pak::expected_rebinder {
+        if (not impl::satisfies(^^pak::reader, {reader_type})) {
+            pak::const_error(
+                "Provided type does not model 'pak::reader'",
+
+                {reader_type}
+            );
+        }
+
+        return pak::expected_rebinder(substitute(
+            ^^pak::reader_result, {reader_type}
+        ));
+    }
+
     export template<typename T>
     concept sized_reader = pak::reader<T> and requires(const T &reader) {
         { reader.remaining_bytes_impl() } -> std::same_as<std::size_t>;
@@ -51,6 +70,8 @@ namespace pak {
         {
             return self.remaining_bytes_impl();
         }
+
+        /* TODO: Add 'is_at_eof' method? How would that interact with unbounded arrays versus unchecked optionals? */
     };
 
     namespace impl {

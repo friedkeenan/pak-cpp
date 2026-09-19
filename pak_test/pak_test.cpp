@@ -58,8 +58,8 @@ namespace pak {
             return is_function(entity) and add_pointer(type_of(entity)) == dealias(^^impl::test_fn);
         }
 
-        consteval auto collect_tests(std::meta::info ns) -> std::vector<impl::test_fn> {
-            auto tests = std::vector<impl::test_fn>();
+        consteval auto collect_tests(std::meta::info ns) -> std::vector<std::meta::info> {
+            auto tests = std::vector<std::meta::info>();
 
             for (const auto member : members_of(ns, std::meta::access_context::unchecked())) {
                 if (not impl::is_annotated_with(member, ^^impl::test_t)) {
@@ -75,7 +75,7 @@ namespace pak {
                     );
                 }
 
-                tests.push_back(extract<impl::test_fn>(member));
+                tests.push_back(member);
             }
 
             return tests;
@@ -99,61 +99,304 @@ namespace pak {
         }
 
         /* Having this information in the template parameters makes the compiler diagnostic better. */
-        template<std::meta::info Test, auto &File, std::uint_least32_t Line>
-        auto report_error() -> void {
+        template<auto &Test, auto &Msg, auto &File, std::uint_least32_t Line>
+        auto report_error_consteval() -> void;
+
+        [[noreturn]]
+        auto report_error_runtime(std::string_view message, std::string_view test_name, std::source_location loc) -> void {
             fmt::println(
-                "{}: In test '{}' [at {}:{}]",
+                "{}: In test '{}' [at {}:{}]: {}",
 
                 fmt::styled("ERROR",
                     fmt::emphasis::bold |
                     fmt::fg(fmt::color::red)
                 ),
 
-                fmt::styled(identifier_of(Test),
+                fmt::styled(test_name,
                     fmt::fg(fmt::color::red)
                 ),
 
-                fmt::styled(File,
+                fmt::styled(loc.file_name(),
                     fmt::fg(fmt::color::golden_rod)
                 ),
 
-                fmt::styled(Line,
+                fmt::styled(loc.line(),
                     fmt::fg(fmt::color::aqua)
-                )
+                ),
+
+                message
             );
+
+            std::exit(EXIT_FAILURE);
         }
 
         struct error_reporter {
-            using reporter_fn = auto (*)() -> void;
+            std::string_view     _test_name;
+            std::source_location _loc;
 
-            reporter_fn _report_error;
+            consteval error_reporter(std::meta::info test = impl::current_test(), std::source_location loc = std::source_location::current())
+            :
+                _test_name(identifier_of(test)),
+                _loc(loc)
+            {}
 
-            consteval error_reporter(std::meta::info test = impl::current_test(), std::source_location loc = std::source_location::current()) {
-                const auto file = std::string_view(loc.file_name());
+            [[noreturn]]
+            constexpr auto operator ()(this const error_reporter self, const std::string_view message) -> void {
+                if consteval {
+                    /*
+                        During consteval, we pack the error
+                        information into template args to
+                        pass to 'impl::report_error_consteval',
+                        and then call the resulting function.
 
-                this->_report_error = extract<reporter_fn>(
-                    substitute(^^impl::report_error, {
-                        std::meta::reflect_constant(test),
-                        std::meta::reflect_constant_string(file),
-                        std::meta::reflect_constant(loc.line())
-                    })
-                );
-            }
+                        When we call that function, the evaluation
+                        will abort, with helpful diagnostics,
+                        similarly to how 'pak::const_error' works.
+                    */
 
-            constexpr auto operator ()(this const error_reporter self) -> void {
-                self._report_error();
+                    using consteval_reporter_fn = auto (*)() -> void;
+
+                    const auto consteval_reporter = extract<consteval_reporter_fn>(substitute(
+                        ^^impl::report_error_consteval, {
+                            std::meta::reflect_constant_string(self._test_name),
+                            std::meta::reflect_constant_string(message),
+                            std::meta::reflect_constant_string(std::string_view(self._loc.file_name())),
+                            std::meta::reflect_constant(self._loc.line())
+                        }
+                    ));
+
+                    /* NOTE: Calling this will abort the constant evaluation. */
+                    consteval_reporter();
+                } else {
+                    impl::report_error_runtime(message, self._test_name, self._loc);
+                }
             }
         };
 
     }
 
-    export constexpr auto expect(const bool result, const impl::error_reporter report_error = {}) -> void {
-        if (not result) {
-            report_error();
+    export constexpr auto expect(
+        const bool result,
+        std::string_view message = "Expectation failed",
 
-            std::exit(EXIT_FAILURE);
+        const impl::error_reporter report_error = {}
+    ) -> void {
+        if (not result) {
+            report_error(message);
         }
     }
+
+    namespace impl {
+
+        template<typename... Errors>
+        struct error_tester {
+            pak::variant<const Errors &...> _error;
+
+            template<typename Other>
+            constexpr auto is(
+                this const error_tester &self,
+                const Other &other,
+
+                const impl::error_reporter report_error = {}
+            ) -> void {
+                if constexpr (sizeof...(Errors) <= 0) {
+                    /*
+                        NOTE: This should never actually occur,
+                        but I prefer handling it here anyways.
+                    */
+                    report_error("There was no error to be equal to");
+                } else {
+                    self._error.visit([&](const auto &error) {
+                        if constexpr (not std::same_as<decltype(error), decltype(other)>) {
+                            report_error("A different error alternative occurred than what was expected");
+                        } else {
+                            if (error != other) {
+                                report_error("The error object did not equal the expected error object");
+                            }
+                        }
+                    });
+                }
+            }
+        };
+
+    }
+
+    export template<typename Value, typename... Errors>
+    constexpr auto expect_error(
+        const pak::expected<Value, Errors...> &result,
+
+        const impl::error_reporter report_error = {}
+    ) -> impl::error_tester<Errors...> {
+        if (result.has_value()) {
+            report_error("The result did not hold an error");
+        }
+
+        return {result.error_unchecked()};
+    }
+
+    namespace impl {
+
+        template<typename T>
+        concept byteable = std::same_as<T, int> or (
+            std::is_array_v<T> and std::same_as<std::remove_extent_t<T>, char8_t>
+        );
+
+        template<impl::byteable... Pieces>
+        constexpr inline std::size_t byte_pieces_size = (0uz + ... + []() {
+            if (std::same_as<Pieces, int>) {
+                return 1uz;
+            }
+
+            return std::extent_v<Pieces>;
+        }());
+
+    }
+
+    export template<std::size_t NumBytes>
+    struct bytes {
+        std::array<pak::byte, NumBytes> _bytes;
+
+        static consteval auto _check_byte(const auto byte) -> void {
+            if (byte > 0xFF or byte < 0) {
+                pak::const_error(
+                    "Provided byte value is outside the 8-bit bounds",
+
+                    {std::meta::reflect_constant(byte)}
+                );
+            }
+        }
+
+        template<impl::byteable... Pieces>
+        consteval explicit bytes(const Pieces &... pieces) {
+            auto it = this->_bytes.begin();
+
+            template for (const auto &piece : {pieces...}) {
+                if constexpr (std::same_as<decltype(piece), const int &>) {
+                    _check_byte(piece);
+
+                    *it = static_cast<pak::byte>(piece);
+                    ++it;
+                } else {
+                    for (const auto byte_char : piece) {
+                        _check_byte(piece);
+
+                        *it = static_cast<pak::byte>(byte_char);
+                        ++it;
+                    }
+                }
+            }
+        }
+    };
+
+    template<impl::byteable... Pieces>
+    bytes(const Pieces &...) -> bytes<impl::byte_pieces_size<Pieces...>>;
+
+    namespace impl {
+
+        struct bytes_with_reporter {
+            std::span<const pak::byte> _bytes;
+            impl::error_reporter _report_error;
+
+            template<std::size_t NumBytes>
+            constexpr explicit(false) bytes_with_reporter(
+                const pak::bytes<NumBytes> &bytes,
+                const impl::error_reporter report_error = {}
+            )
+            :
+                _bytes(bytes._bytes),
+                _report_error(report_error)
+            {}
+        };
+
+        export template<typename Value>
+        struct marshal_test_case {
+            Value _value;
+
+            /*
+                NOTE: In order to get the correct
+                line number reported for an error,
+                we utilize this funny little implicit
+                conversion facility which grabs the
+                appropriate error reporter upon
+                construction.
+
+                I would rather have the error reporter
+                just as another member here, but
+                it ends up reporting the incorrect line.
+            */
+            impl::bytes_with_reporter _bytes;
+
+            constexpr auto bytes(this const marshal_test_case &self) -> std::span<const pak::byte> {
+                return self._bytes._bytes;
+            }
+
+            constexpr auto reader(this const marshal_test_case &self) -> auto {
+                return pak::range_reader(self.bytes());
+            }
+
+            constexpr auto report_error(this const marshal_test_case &self, std::string_view message) -> void {
+                self._bytes._report_error(message);
+            }
+        };
+
+    }
+
+    export template<pak::data_type Type>
+    requires (std::equality_comparable<typename Type::value_type>)
+    constexpr auto test_data_type(
+        const Type &type,
+        std::initializer_list<impl::marshal_test_case<typename Type::value_type>> cases
+    ) -> void {
+        for (const auto &test_case : cases) {
+            auto packed_bytes = std::vector<pak::byte>();
+            auto writer       = pak::iterator_writer(std::back_inserter(packed_bytes));
+
+            const auto pack_result = type.pack(writer, test_case._value);
+
+            if (pack_result.has_error()) {
+                test_case.report_error("Packing value encountered an error");
+            }
+
+            if (not std::ranges::equal(packed_bytes, test_case.bytes())) {
+                test_case.report_error("Packed bytes did not equal expected bytes");
+            }
+
+            if constexpr (pak::static_sized_data_type<Type>) {
+                if (test_case.bytes().size() != type.static_size()) {
+                    test_case.report_error("The length of the byte data did not equal the static size of the type");
+                }
+            }
+
+            auto reader = test_case.reader();
+
+            const auto unpack_result = type.unpack(reader);
+            if (unpack_result.has_error()) {
+                test_case.report_error("Unpacking encountered an error");
+            }
+
+            if (*unpack_result != test_case._value) {
+                test_case.report_error("Unpacked value did not equal expected value");
+            }
+
+            if (reader.remaining_bytes() != 0) {
+                test_case.report_error("Not all expected bytes were consumed when unpacking");
+            }
+        }
+    }
+
+    /*
+        A writer which writes to nothing.
+
+        Useful for testing certain packing
+        logic unrelated to the resulting bytes,
+        such as checking value ranges and
+        other errors related to semantics.
+    */
+    export struct void_writer : pak::writer_interface<void_writer> {
+        static constexpr auto write_exactly_impl(std::span<const pak::byte>) -> pak::expected<void> {
+            return {};
+        }
+    };
 
     export template<std::meta::info Namespace = ^^::>
     requires (is_namespace(Namespace))
@@ -166,14 +409,14 @@ namespace pak {
 
         consteval {
             for (const auto test : Tests) {
-                test();
+                extract<impl::test_fn>(test)();
             }
         }
 
         #endif
 
-        for (const auto test : Tests) {
-            test();
+        template for (constexpr auto Test : Tests) {
+            [: Test :]();
         }
     }
 

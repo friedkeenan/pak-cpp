@@ -39,13 +39,13 @@ target_sources(pak
         io/reader.cpp
         io/writer.cpp
 
-        types/types.cpp
         types/core.cpp
+        types/integer.cpp
+        types/types.cpp
 
         variant.cpp
 
         impl/concepts.cpp
-        impl/dummy_range.cpp
         impl/meta.cpp
         impl/recursive_union.cpp
 )

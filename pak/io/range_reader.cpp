@@ -11,13 +11,6 @@ import :impl.concepts;
 
 namespace pak {
 
-    export template<typename T>
-    concept byte_iterator = std::input_iterator<T> and std::same_as<
-        std::iter_value_t<T>,
-
-        pak::byte
-    >;
-
     namespace impl {
 
         /*
