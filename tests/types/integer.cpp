@@ -10,6 +10,8 @@ constexpr auto test_uint8() -> void {
         {255, pak::bytes{0xFF}},
 
         {42, pak::bytes{0x2A}}
+    }).with_info({
+        .static_size = 1
     });
 
     pak::test_data_type(pak::uint8.big_endian(), {
@@ -20,6 +22,8 @@ constexpr auto test_uint8() -> void {
         {255, pak::bytes{0xFF}},
 
         {42, pak::bytes{0x2A}}
+    }).with_info({
+        .static_size = 1
     });
 
     pak::expect(pak::uint8.is_within_value_range(255));
@@ -42,6 +46,8 @@ constexpr auto test_int8() -> void {
 
         {42,  pak::bytes{0x2A}},
         {-42, pak::bytes{0xD6}}
+    }).with_info({
+        .static_size = 1
     });
 
     pak::test_data_type(pak::int8.big_endian(), {
@@ -55,6 +61,8 @@ constexpr auto test_int8() -> void {
 
         {42,  pak::bytes{0x2A}},
         {-42, pak::bytes{0xD6}}
+    }).with_info({
+        .static_size = 1
     });
 
     pak::expect(pak::int8.is_within_value_range(127));
@@ -77,7 +85,9 @@ constexpr auto test_uint16() -> void {
         {32768, pak::bytes{0x00, 0x80}},
         {65535, pak::bytes{0xFF, 0xFF}},
 
-        {42, pak::bytes{0x2A, 0x00}},
+        {42, pak::bytes{0x2A, 0x00}}
+    }).with_info({
+        .static_size = 2
     });
 
     pak::test_data_type(pak::uint16.big_endian(), {
@@ -91,7 +101,9 @@ constexpr auto test_uint16() -> void {
         {32768, pak::bytes{0x80, 0x00}},
         {65535, pak::bytes{0xFF, 0xFF}},
 
-        {42, pak::bytes{0x00, 0x2A}},
+        {42, pak::bytes{0x00, 0x2A}}
+    }).with_info({
+        .static_size = 2
     });
 
     pak::expect(pak::uint16.is_within_value_range(65535));
@@ -122,6 +134,8 @@ constexpr auto test_int16() -> void {
 
         {42,  pak::bytes{0x2A, 0x00}},
         {-42, pak::bytes{0xD6, 0xFF}}
+    }).with_info({
+        .static_size = 2
     });
 
     pak::test_data_type(pak::int16.big_endian(), {
@@ -143,6 +157,8 @@ constexpr auto test_int16() -> void {
 
         {42,  pak::bytes{0x00, 0x2A}},
         {-42, pak::bytes{0xFF, 0xD6}}
+    }).with_info({
+        .static_size = 2
     });
 
     pak::expect(pak::int16.is_within_value_range(32767));
@@ -170,6 +186,8 @@ constexpr auto test_uint32() -> void {
         {4294967295, pak::bytes{0xFF, 0xFF, 0xFF, 0xFF}},
 
         {42, pak::bytes{0x2A, 0x00, 0x00, 0x00}}
+    }).with_info({
+        .static_size = 4
     });
 
     pak::test_data_type(pak::uint32.big_endian(), {
@@ -188,6 +206,8 @@ constexpr auto test_uint32() -> void {
         {4294967295, pak::bytes{0xFF, 0xFF, 0xFF, 0xFF}},
 
         {42, pak::bytes{0x00, 0x00, 0x00, 0x2A}}
+    }).with_info({
+        .static_size = 4
     });
 
     pak::expect(pak::uint32.is_within_value_range(4294967295));
@@ -226,6 +246,8 @@ constexpr auto test_int32() -> void {
 
         {42,  pak::bytes{0x2A, 0x00, 0x00, 0x00}},
         {-42, pak::bytes{0xD6, 0xFF, 0xFF, 0xFF}}
+    }).with_info({
+        .static_size = 4
     });
 
     pak::test_data_type(pak::int32.big_endian(), {
@@ -255,6 +277,8 @@ constexpr auto test_int32() -> void {
 
         {42,  pak::bytes{0x00, 0x00, 0x00, 0x2A}},
         {-42, pak::bytes{0xFF, 0xFF, 0xFF, 0xD6}}
+    }).with_info({
+        .static_size = 4
     });
 
     pak::expect(pak::int32.is_within_value_range(2147483647));
@@ -286,6 +310,8 @@ constexpr auto test_uint64() -> void {
         {18446744073709551615u, pak::bytes{0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF}},
 
         {42, pak::bytes{0x2A, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}}
+    }).with_info({
+        .static_size = 8
     });
 
     pak::test_data_type(pak::uint64.big_endian(), {
@@ -308,6 +334,8 @@ constexpr auto test_uint64() -> void {
         {18446744073709551615u, pak::bytes{0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF}},
 
         {42, pak::bytes{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x2A}}
+    }).with_info({
+        .static_size = 8
     });
 
     pak::expect(pak::uint64.is_within_value_range(18446744073709551615u));
@@ -354,6 +382,8 @@ constexpr auto test_int64() -> void {
 
         {42,  pak::bytes{0x2A, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}},
         {-42, pak::bytes{0xD6, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF}}
+    }).with_info({
+        .static_size = 8
     });
 
     pak::test_data_type(pak::int64.big_endian(), {
@@ -391,6 +421,8 @@ constexpr auto test_int64() -> void {
 
         {42,  pak::bytes{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x2A}},
         {-42, pak::bytes{0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xD6}}
+    }).with_info({
+        .static_size = 8
     });
 
     pak::expect(pak::int64.is_within_value_range(9223372036854775807));
@@ -430,6 +462,8 @@ constexpr auto test_uint24() -> void {
         {16777215, pak::bytes{0xFF, 0xFF, 0xFF}},
 
         {42, pak::bytes{0x2A, 0x00, 0x00}},
+    }).with_info({
+        .static_size = 3
     });
 
     pak::test_data_type(uint24.big_endian(), {
@@ -448,6 +482,8 @@ constexpr auto test_uint24() -> void {
         {16777215, pak::bytes{0xFF, 0xFF, 0xFF}},
 
         {42, pak::bytes{0x00, 0x00, 0x2A}},
+    }).with_info({
+        .static_size = 3
     });
 
     pak::expect(uint24.is_within_value_range(16777215));
@@ -518,6 +554,8 @@ constexpr auto test_int24() -> void {
 
         {42,  pak::bytes{0x2A, 0x00, 0x00}},
         {-42, pak::bytes{0xD6, 0xFF, 0xFF}}
+    }).with_info({
+        .static_size = 3
     });
 
     pak::test_data_type(int24.big_endian(), {
@@ -547,6 +585,8 @@ constexpr auto test_int24() -> void {
 
         {42,  pak::bytes{0x00, 0x00, 0x2A}},
         {-42, pak::bytes{0xFF, 0xFF, 0xD6}}
+    }).with_info({
+        .static_size = 3
     });
 
     pak::expect(int24.is_within_value_range(8388607));

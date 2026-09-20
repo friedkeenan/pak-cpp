@@ -189,7 +189,7 @@ namespace pak {
     namespace impl {
 
         template<typename... Errors>
-        struct error_tester {
+        struct [[nodiscard]] error_tester {
             pak::variant<const Errors &...> _error;
 
             template<typename Other>
@@ -291,6 +291,10 @@ namespace pak {
         constexpr auto reader(this const bytes &self) -> auto {
             return pak::range_reader(self._bytes);
         }
+
+        constexpr explicit(false) operator std::span<const pak::byte>(this const bytes &self) {
+            return self._bytes;
+        }
     };
 
     template<impl::byteable... Pieces>
@@ -298,22 +302,32 @@ namespace pak {
 
     namespace impl {
 
-        struct bytes_with_reporter {
-            std::span<const pak::byte> _bytes;
+        template<typename T>
+        requires (not std::convertible_to<T, impl::error_reporter>)
+        struct with_reporter {
+            T _obj;
             impl::error_reporter _report_error;
 
-            template<std::size_t NumBytes>
-            constexpr explicit(false) bytes_with_reporter(
-                const pak::bytes<NumBytes> &bytes,
+            template<std::convertible_to<T> Other>
+            requires (not std::same_as<std::remove_cvref_t<Other>, with_reporter>)
+            constexpr explicit(false) with_reporter(
+                Other &&other,
                 const impl::error_reporter report_error = {}
             )
             :
-                _bytes(bytes._bytes),
+                _obj(std::forward<Other>(other)),
+                _report_error(report_error)
+            {}
+
+            constexpr explicit(false) with_reporter(const impl::error_reporter report_error = {})
+                requires (std::is_default_constructible_v<T>)
+            :
+                _obj(),
                 _report_error(report_error)
             {}
         };
 
-        export template<typename Value>
+        template<typename Value>
         struct marshal_test_case {
             Value _value;
 
@@ -329,10 +343,10 @@ namespace pak {
                 just as another member here, but
                 it ends up reporting the incorrect line.
             */
-            impl::bytes_with_reporter _bytes;
+            impl::with_reporter<std::span<const pak::byte>> _bytes;
 
             constexpr auto bytes(this const marshal_test_case &self) -> std::span<const pak::byte> {
-                return self._bytes._bytes;
+                return self._bytes._obj;
             }
 
             constexpr auto reader(this const marshal_test_case &self) -> auto {
@@ -344,6 +358,36 @@ namespace pak {
             }
         };
 
+        struct data_type_info {
+            std::optional<std::size_t> static_size;
+        };
+
+        template<pak::data_type Type>
+        struct [[nodiscard]] data_type_info_tester {
+            const Type &type;
+
+            constexpr auto with_info(
+                this const data_type_info_tester &self,
+                impl::data_type_info info,
+
+                impl::error_reporter report_error = {}
+            ) -> void {
+                if constexpr (pak::static_sized_data_type<Type>) {
+                    if (not info.static_size.has_value()) {
+                        report_error("The type was expected to not have a static size, but did have one");
+                    }
+
+                    if (*info.static_size != self.type.static_size()) {
+                        report_error("The type had a different static size than was expected");
+                    }
+                } else {
+                    if (info.static_size.has_value()) {
+                        report_error("The type was expected to have a static size, but did not have one");
+                    }
+                }
+            }
+        };
+
     }
 
     export template<pak::data_type Type>
@@ -351,7 +395,7 @@ namespace pak {
     constexpr auto test_data_type(
         const Type &type,
         std::initializer_list<impl::marshal_test_case<typename Type::value_type>> cases
-    ) -> void {
+    ) -> impl::data_type_info_tester<Type> {
         for (const auto &test_case : cases) {
             auto packed_bytes = std::vector<pak::byte>();
             auto writer       = pak::iterator_writer(std::back_inserter(packed_bytes));
@@ -387,6 +431,8 @@ namespace pak {
                 test_case.report_error("Not all expected bytes were consumed when unpacking");
             }
         }
+
+        return impl::data_type_info_tester{type};
     }
 
     /*

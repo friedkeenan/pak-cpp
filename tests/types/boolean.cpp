@@ -5,6 +5,8 @@ constexpr auto test_boolean() -> void {
     pak::test_data_type(pak::boolean, {
         {false, pak::bytes{0x00}},
         {true,  pak::bytes{0x01}}
+    }).with_info({
+        .static_size = 1
     });
 
     /* Non-zero values other than 1 also marshal to 'true'. */
