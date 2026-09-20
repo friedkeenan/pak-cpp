@@ -1,5 +1,8 @@
 export module pak:types.boolean;
 
+import std;
+
+import :byte;
 import :io.reader;
 import :io.writer;
 import :types.core;

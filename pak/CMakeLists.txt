@@ -42,6 +42,7 @@ target_sources(pak
         types/boolean.cpp
         types/core.cpp
         types/integer.cpp
+        types/floating.cpp
         types/types.cpp
 
         variant.cpp

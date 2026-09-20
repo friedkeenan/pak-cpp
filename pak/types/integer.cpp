@@ -2,6 +2,7 @@ export module pak:types.integer;
 
 import std;
 
+import :byte;
 import :const_error;
 import :io.reader;
 import :io.writer;
@@ -200,6 +201,10 @@ namespace pak {
 
             static consteval auto marshal_info() -> types::integer_marshal_info {
                 return MarshalInfo;
+            }
+
+            static constexpr auto endian() -> std::endian {
+                return MarshalInfo.endian;
             }
 
             static constexpr auto is_within_value_range(const T value) noexcept -> bool {
