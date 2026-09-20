@@ -4,6 +4,7 @@ import std;
 
 import :const_error;
 import :io.reader;
+import :io.writer;
 import :types.core;
 
 import :impl.concepts;

@@ -267,6 +267,7 @@ namespace pak {
         }
 
         template<impl::byteable... Pieces>
+        requires (impl::byte_pieces_size<Pieces...> == NumBytes)
         consteval explicit bytes(const Pieces &... pieces) {
             auto it = this->_bytes.begin();
 
@@ -285,6 +286,10 @@ namespace pak {
                     }
                 }
             }
+        }
+
+        constexpr auto reader(this const bytes &self) -> auto {
+            return pak::range_reader(self._bytes);
         }
     };
 

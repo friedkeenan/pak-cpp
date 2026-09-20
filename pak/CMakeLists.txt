@@ -39,6 +39,7 @@ target_sources(pak
         io/reader.cpp
         io/writer.cpp
 
+        types/boolean.cpp
         types/core.cpp
         types/integer.cpp
         types/types.cpp
