@@ -198,7 +198,7 @@ namespace pak {
         struct integer : pak::data_type_interface<integer<T, MarshalInfo>> {
             using value_type = T;
 
-            static constexpr auto marshal_info() -> types::integer_marshal_info {
+            static consteval auto marshal_info() -> types::integer_marshal_info {
                 return MarshalInfo;
             }
 
