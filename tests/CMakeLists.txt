@@ -7,6 +7,7 @@ pak_test(io/range_reader)
 
 pak_test(types/boolean)
 pak_test(types/integer)
+pak_test(types/fixed_size_array)
 pak_test(types/floating)
 
 pak_test(variant)

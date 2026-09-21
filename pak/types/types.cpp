@@ -4,4 +4,5 @@ export import :types.core;
 
 export import :types.boolean;
 export import :types.integer;
+export import :types.fixed_size_array;
 export import :types.floating;
