@@ -112,35 +112,22 @@ namespace pak::impl {
         return std::meta::make_unsigned(type);
     }
 
-    template<typename T, auto... Args>
-    requires (std::constructible_from<T, decltype((Args))...>)
-    constexpr inline T construct_helper = T(Args...);
-
-    consteval auto template_param_forwarded_type_of(std::meta::info constant) {
-        /* Values get forwarded as prvalues, objects get forwarded as lvalues. */
-
-        if (is_value(constant)) {
-            return type_of(constant);
-        }
-
-        return add_lvalue_reference(type_of(constant));
-    }
+    template<std::meta::info T, auto... Args>
+    requires (requires {
+        typename[: T :](Args...);
+    })
+    constexpr inline auto construct_helper = typename[: T :](Args...);
 
     template<std::meta::reflection_range R = std::initializer_list<std::meta::info>>
     consteval auto construct(std::meta::info type, R &&args) -> std::meta::info {
-        auto real_args = std::vector{type};
+        auto real_args = std::vector{std::meta::reflect_constant(type)};
 
         real_args.append_range(std::forward<R>(args));
 
-        const auto is_constructible = is_constructible_type(
-            type,
+        if (not can_substitute(^^impl::construct_helper, real_args)) {
+            /* Unwrap the type so the diagnostics report the correct reflection. */
+            real_args.front() = extract<std::meta::info>(real_args.front());
 
-            real_args
-                | std::views::drop(1)
-                | std::views::transform(impl::template_param_forwarded_type_of)
-        );
-
-        if (not is_constructible) {
             pak::const_error(
                 "Provided type is not suitable to be constructed from the provided arguments",
 

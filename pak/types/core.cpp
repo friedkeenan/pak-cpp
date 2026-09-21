@@ -78,25 +78,23 @@ namespace pak {
 
         template<std::meta::reflection_range R = std::initializer_list<std::meta::info>>
         static consteval auto construct(std::meta::info type, R &&args) -> proto_type {
-            type = remove_cvref(type);
-
-            if (not impl::satisfies(^^pak::data_type, {type})) {
-                pak::const_error(
-                    "Provided type does not model 'pak::data_type'",
-
-                    {type}
-                );
-            }
-
-            const auto object = impl::construct(type, std::forward<R>(args));
-
-            return proto_type(object);
+            return proto_type(
+                impl::construct(type, std::forward<R>(args))
+            );
         }
 
         consteval explicit proto_type(std::meta::info type_object) {
-            if (not is_object(type_object)) {
+            const bool is_suitable_variable = (
+                is_variable(type_object)
+
+                and has_static_storage_duration(type_object)
+
+                and not is_reference_type(std::meta::type_of(type_object))
+            );
+
+            if (not is_object(type_object) and not is_suitable_variable) {
                 pak::const_error(
-                    "Provided reflection is not an object",
+                    "Provided reflection is not suitable as an object",
 
                     {type_object}
                 );

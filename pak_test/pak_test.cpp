@@ -16,7 +16,17 @@ namespace pak {
 
     namespace impl {
 
-        struct test_t {};
+        struct test_t {
+            bool is_consteval = true;
+            bool is_runtime   = true;
+
+            consteval auto exclude_runtime(this test_t self) -> test_t {
+                return {
+                    .is_consteval = self.is_consteval,
+                    .is_runtime   = false
+                };
+            }
+        };
 
     }
 
@@ -40,42 +50,49 @@ namespace pak {
             );
         }
 
-        consteval auto is_annotated_with(std::meta::info entity, std::meta::info type) -> bool {
+        consteval auto annotation_of_type(std::meta::info entity, std::meta::info type) -> std::optional<std::meta::info> {
             if (not impl::can_annotate(entity)) {
-                return false;
+                return std::nullopt;
             }
 
             for (const auto annotation : annotations_of(entity)) {
                 if (remove_cvref(type_of(constant_of(annotation))) == dealias(type)) {
-                    return true;
+                    return annotation;
                 }
             }
 
-            return false;
+            return std::nullopt;;
         }
 
         consteval auto is_test_function(std::meta::info entity) -> bool {
             return is_function(entity) and add_pointer(type_of(entity)) == dealias(^^impl::test_fn);
         }
 
-        consteval auto collect_tests(std::meta::info ns) -> std::vector<std::meta::info> {
+        template<typename Pred>
+        requires (std::predicate<Pred &, const impl::test_t &>)
+        consteval auto collect_tests(std::meta::info ns, Pred pred) -> std::vector<std::meta::info> {
             auto tests = std::vector<std::meta::info>();
 
             for (const auto member : members_of(ns, std::meta::access_context::unchecked())) {
-                if (not impl::is_annotated_with(member, ^^impl::test_t)) {
+                const auto test_annotation = impl::annotation_of_type(member, ^^impl::test_t);
+                if (not test_annotation.has_value()) {
                     continue;
                 }
 
                 if (not impl::is_test_function(member)) {
                     pak::const_error(
                         std::string("Entity '") + display_string_of(member) + "' was "
-                        "annotated with 'pak::test' but is not suitable as a test function",
+                        "annotated as a test function but is not suitable as a test function",
 
                         {member}
                     );
                 }
 
-                tests.push_back(member);
+                const auto test_info = extract<impl::test_t>(*test_annotation);
+
+                if (std::invoke(pred, test_info)) {
+                    tests.push_back(member);
+                }
             }
 
             return tests;
@@ -452,21 +469,27 @@ namespace pak {
     export template<std::meta::info Namespace = ^^::>
     requires (is_namespace(Namespace))
     constexpr auto test_all() -> void {
-        static constexpr auto Tests = std::define_static_array(
-            impl::collect_tests(Namespace)
-        );
-
         #if defined(PAK_TEST_CONSTEVAL) and PAK_TEST_CONSTEVAL
 
         consteval {
-            for (const auto test : Tests) {
+            const auto consteval_tests = impl::collect_tests(Namespace, [](auto info) {
+                return info.is_consteval;
+            });
+
+            for (const auto test : consteval_tests) {
                 extract<impl::test_fn>(test)();
             }
         }
 
         #endif
 
-        template for (constexpr auto Test : Tests) {
+        static constexpr auto RuntimeTests = std::define_static_array(
+            impl::collect_tests(Namespace, [](auto info) {
+                return info.is_runtime;
+            })
+        );
+
+        template for (constexpr auto Test : RuntimeTests) {
             [: Test :]();
         }
     }
