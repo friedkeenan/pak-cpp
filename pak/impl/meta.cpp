@@ -7,6 +7,7 @@ import :const_error;
 namespace pak::impl {
 
     template<std::meta::reflection_range R = std::initializer_list<std::meta::info>>
+    requires (std::ranges::forward_range<R>)
     consteval auto satisfies(const std::meta::info predicate, R &&args) -> bool {
         if (not can_substitute(predicate, args)) {
             auto error_args = std::vector{predicate};
@@ -43,6 +44,15 @@ namespace pak::impl {
         }
 
         return destination;
+    }
+
+    consteval auto is_integer_type(std::meta::info type) {
+        /* NOTE: This will include character types. */
+        return (
+            is_integral_type(type)
+
+            and remove_cv(type) != ^^bool
+        );
     }
 
     /*

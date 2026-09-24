@@ -1994,29 +1994,30 @@ constexpr auto test_subsuming_error_constructor() -> void {
     pak::expect(subsumed.error_unchecked().try_get(pak::index<1>) == 42);
 }
 
-[[=pak::test]]
-constexpr auto test_expected_rebinder() -> void {
-    using Result = [:
-        pak::expected_rebinder(^^pak::expected<int, char>)
-            .with_value(^^short)
-            .with_added_errors({
-                ^^int,
-                ^^char,
-                ^^short
-            })
-            .without_errors([](auto type) {
-                return type == ^^char;
-            })
-            .with_added_errors_if(false, {
-                ^^unsigned int
-            })
-            .with_added_errors_if(true, {
-                ^^unsigned char
-            })
-            .build()
-    :];
+[[=pak::test.exclude_runtime()]]
+consteval auto test_expected_rebinder() -> void {
+    const auto result = pak::expected_rebinder(^^pak::expected<int, char>)
+        .with_value(^^short)
+        .with_added_errors({
+            ^^int,
+            ^^char,
+            ^^short
+        })
+        .without_errors([](auto type) {
+            return type == ^^char;
+        })
+        .with_added_errors_if(false, {
+            ^^unsigned int
+        })
+        .with_added_errors_if(true, {
+            ^^unsigned char
+        })
+        .with_added_errors_from(^^pak::expected<void, unsigned int, short>)
+        .build();
 
-    static_assert(std::same_as<Result, pak::expected<short, int, short, unsigned char>>);
+    pak::expect(result == ^^pak::expected<
+        short, int, short, unsigned char, unsigned int
+    >);
 }
 
 int main() {

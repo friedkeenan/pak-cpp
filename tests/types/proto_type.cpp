@@ -29,13 +29,15 @@ consteval auto test_construct() -> void {
     ));
 }
 
+struct custom_error {};
+
 template<typename T>
 struct deduced_data_type : pak::data_type_interface<deduced_data_type<T>> {
     using value_type = T;
 
-    static auto unpack_impl(auto &) -> pak::expected<T>;
+    static auto unpack_impl(auto &) -> pak::expected<T, custom_error>;
 
-    static auto pack_impl(auto &, const T &) -> pak::expected<void>;
+    static auto pack_impl(auto &, const T &) -> pak::expected<void, custom_error>;
 };
 
 deduced_data_type() -> deduced_data_type<int>;
@@ -76,10 +78,107 @@ consteval auto test_value_type() -> void {
 }
 
 [[=pak::test.exclude_runtime()]]
+consteval auto test_unpack_result() -> void {
+    const pak::proto_type deduced = deduced_data_type();
+
+    const auto result = deduced.unpack_result(^^pak::fill_reader);
+
+    pak::expect(result == ^^pak::expected<
+        int, custom_error
+    >);
+}
+
+[[=pak::test.exclude_runtime()]]
+consteval auto test_rebind_unpack_result() -> void {
+    const pak::proto_type deduced = deduced_data_type();
+
+    const auto result = deduced.rebind_unpack_result(^^pak::fill_reader)
+        .with_added_errors({^^int})
+        .build();
+
+    pak::expect(result == ^^pak::expected<
+        int, custom_error, int
+    >);
+}
+
+[[=pak::test.exclude_runtime()]]
+consteval auto test_pack_result() -> void {
+    const pak::proto_type deduced = deduced_data_type();
+
+    const auto result = deduced.pack_result(^^pak::void_writer);
+
+    pak::expect(result == ^^pak::expected<
+        void, custom_error
+    >);
+}
+
+[[=pak::test.exclude_runtime()]]
+consteval auto test_rebind_pack_result() -> void {
+    const pak::proto_type deduced = deduced_data_type();
+
+    const auto result = deduced.rebind_pack_result(^^pak::void_writer)
+        .with_added_errors({^^int})
+        .build();
+
+    pak::expect(result == ^^pak::expected<
+        void, custom_error, int
+    >);
+}
+
+[[=pak::test.exclude_runtime()]]
+consteval auto test_is() -> void {
+    const pak::proto_type uint8 = pak::uint8;
+
+    pak::expect(uint8.is(remove_cv(^^decltype(pak::uint8))));
+
+    pak::expect(uint8.is(^^pak::types::integer));
+}
+
+[[=pak::test.exclude_runtime()]]
 consteval auto test_fixed_size_index() -> void {
     const pak::proto_type uint8 = pak::uint8;
 
-    pak::expect(uint8[4].constant() == pak::uint8[4].constant());
+    pak::expect(uint8[4].constant() == std::meta::reflect_constant(
+        pak::types::fixed_size_array<
+            std::remove_cv_t<decltype(pak::uint8)>,
+            4
+        >(pak::uint8)
+    ));
+}
+
+[[=pak::test.exclude_runtime()]]
+consteval auto test_prefixed_index() -> void {
+    const pak::proto_type uint8 = pak::uint8;
+
+    pak::expect(uint8[pak::uint16].constant() == std::meta::reflect_constant(
+        pak::types::prefixed_array(
+            pak::uint8,
+            pak::uint16
+        )
+    ));
+}
+
+[[=pak::test.exclude_runtime()]]
+consteval auto test_with_container_prefixed_array() -> void {
+    const pak::proto_type uint8 = pak::uint8;
+
+    const auto uint8_array = uint8[pak::uint16];
+
+    const auto specified_container = uint8_array.with_container(
+        ^^std::list<std::uint_least8_t>
+    );
+
+    pak::expect(specified_container.constant() == std::meta::reflect_constant(
+        pak::types::prefixed_array<
+            std::remove_cv_t<decltype(pak::uint8)>,
+            std::remove_cv_t<decltype(pak::uint16)>,
+
+            std::list<std::uint_least8_t>
+        >(
+            pak::uint8,
+            pak::uint16
+        )
+    ));
 }
 
 int main() {

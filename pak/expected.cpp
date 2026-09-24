@@ -1452,6 +1452,23 @@ namespace pak {
             return std::move(self);
         }
 
+        consteval auto with_added_errors_from(this expected_rebinder &&self, std::meta::info expected_type) -> expected_rebinder && {
+            expected_type = dealias(expected_type);
+
+            if (not impl::is_expected_specialization(expected_type)) {
+                pak::const_error(
+                    "Provided type is not a specialization of 'pak::expected'",
+
+                    {expected_type}
+                );
+            }
+
+            return std::move(self).with_added_errors(
+                template_arguments_of(expected_type)
+                    | std::views::drop(1)
+            );
+        }
+
         template<std::predicate<const std::meta::info &> Predicate>
         consteval auto without_errors(this expected_rebinder &&self, Predicate predicate) -> expected_rebinder && {
             std::erase_if(self._error_types, predicate);

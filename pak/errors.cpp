@@ -29,4 +29,16 @@ namespace pak::error {
         constexpr auto operator ==(const exceeded_integer_range &) const -> bool = default;
     };
 
+    export struct negative_size_requested {
+        constexpr auto operator ==(const negative_size_requested &) const -> bool = default;
+    };
+
+    export struct array_exceeded_max_size {
+        constexpr auto operator ==(const array_exceeded_max_size &) const -> bool = default;
+    };
+
+    export struct array_too_large_for_prefix {
+        constexpr auto operator ==(const array_too_large_for_prefix &) const -> bool = default;
+    };
+
 }

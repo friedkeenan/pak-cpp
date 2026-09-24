@@ -50,6 +50,6 @@ Note that there is no `.cpp` extension added.
 
 Doing this will add the two targets of `test_path_to_test` and `test_path_to_test_r`. The former will execute tests at both compile-time and runtime, while the latter, suffixed with `_r`, will only execute tests at runtime.
 
-Only executing a test at runtime is useful for when a test is running into an error, and you want something that's more manageable to debug, which constant evaluation can struggles with.
+Only executing a test at runtime is useful for when a test is running into an error, and you want something that's more manageable to debug, which constant evaluation can struggle with.
 
 At the beginning of the test file, one needs to only add `import pak.test;` to the beginning, and this will pull in the test facilities along with the `pak` and `std` modules.

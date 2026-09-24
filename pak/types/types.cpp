@@ -6,3 +6,4 @@ export import :types.boolean;
 export import :types.integer;
 export import :types.fixed_size_array;
 export import :types.floating;
+export import :types.prefixed_array;

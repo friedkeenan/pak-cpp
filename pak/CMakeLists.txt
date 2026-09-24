@@ -39,11 +39,13 @@ target_sources(pak
         io/reader.cpp
         io/writer.cpp
 
+        types/array_common.cpp
         types/boolean.cpp
         types/core.cpp
         types/integer.cpp
         types/fixed_size_array.cpp
         types/floating.cpp
+        types/prefixed_array.cpp
         types/types.cpp
 
         variant.cpp

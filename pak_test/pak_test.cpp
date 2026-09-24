@@ -28,12 +28,6 @@ namespace pak {
             }
         };
 
-    }
-
-    export constexpr inline auto test = impl::test_t{};
-
-    namespace impl {
-
         using test_fn = auto (*)() -> void;
 
         consteval auto can_annotate(std::meta::info entity) -> bool {
@@ -98,6 +92,40 @@ namespace pak {
             return tests;
         }
 
+    }
+
+    export constexpr inline auto test = impl::test_t{};
+
+    export template<std::meta::info Namespace = ^^::>
+    requires (is_namespace(Namespace))
+    constexpr auto test_all() -> void {
+        #if defined(PAK_TEST_CONSTEVAL) and PAK_TEST_CONSTEVAL
+
+        consteval {
+            const auto consteval_tests = impl::collect_tests(Namespace, [](auto info) {
+                return info.is_consteval;
+            });
+
+            for (const auto test : consteval_tests) {
+                extract<impl::test_fn>(test)();
+            }
+        }
+
+        #endif
+
+        static constexpr auto RuntimeTests = std::define_static_array(
+            impl::collect_tests(Namespace, [](auto info) {
+                return info.is_runtime;
+            })
+        );
+
+        template for (constexpr auto Test : RuntimeTests) {
+            [: Test :]();
+        }
+    }
+
+    namespace impl {
+
         consteval auto current_test(std::meta::info scope = std::meta::access_context::current().scope()) -> std::meta::info {
             /* Saved so it can be reported in the case of an error. */
             const auto original_scope = scope;
@@ -115,7 +143,11 @@ namespace pak {
             }
         }
 
-        /* Having this information in the template parameters makes the compiler diagnostic better. */
+        /*
+            Having this information in the
+            template parameters makes the
+            compiler diagnostic better.
+        */
         template<auto &Test, auto &Msg, auto &File, std::uint_least32_t Line>
         auto report_error_consteval() -> void;
 
@@ -466,32 +498,26 @@ namespace pak {
         }
     };
 
-    export template<std::meta::info Namespace = ^^::>
-    requires (is_namespace(Namespace))
-    constexpr auto test_all() -> void {
-        #if defined(PAK_TEST_CONSTEVAL) and PAK_TEST_CONSTEVAL
+    /*
+        A reader which just reads the
+        specified byte continuously.
 
-        consteval {
-            const auto consteval_tests = impl::collect_tests(Namespace, [](auto info) {
-                return info.is_consteval;
-            });
+        Useful for testing certain unpacking
+        logic unrelated to the resulting bytes.
+    */
+    export struct fill_reader : pak::reader_interface<fill_reader> {
+        pak::byte _byte;
 
-            for (const auto test : consteval_tests) {
-                extract<impl::test_fn>(test)();
-            }
+        constexpr explicit fill_reader(pak::byte byte)
+        :
+            _byte(byte)
+        {}
+
+        constexpr auto read_exactly_impl(this const fill_reader self, const std::span<pak::byte> output) -> pak::expected<void> {
+            std::ranges::fill(output, self._byte);
+
+            return {};
         }
-
-        #endif
-
-        static constexpr auto RuntimeTests = std::define_static_array(
-            impl::collect_tests(Namespace, [](auto info) {
-                return info.is_runtime;
-            })
-        );
-
-        template for (constexpr auto Test : RuntimeTests) {
-            [: Test :]();
-        }
-    }
+    };
 
 }

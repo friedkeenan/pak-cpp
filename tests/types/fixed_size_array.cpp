@@ -83,6 +83,31 @@ constexpr auto test_multidimensional_array() -> void {
 }
 
 [[=pak::test]]
+constexpr auto test_multidimensional_prefixed_array() -> void {
+    static constexpr auto Array = [:
+        pak::uint8[pak::uint16][2].constant()
+    :];
+
+    using InnerArray = std::vector<std::uint_least8_t>;
+
+    pak::test_data_type(Array, {
+        {
+            {
+                InnerArray{0, 1, 2},
+                InnerArray{3, 4}
+            },
+
+            pak::bytes{
+                0x03, 0x00, 0x00, 0x01, 0x02,
+                0x02, 0x00, 0x03, 0x04
+            }
+        }
+    }).with_info({
+        .static_size = std::nullopt
+    });
+}
+
+[[=pak::test]]
 constexpr auto test_array_unpack_error() -> void {
     static constexpr auto Array = [:
         pak::uint16[2].constant()

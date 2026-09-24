@@ -4,11 +4,13 @@ import std;
 
 import :byte;
 import :const_error;
+import :errors;
 import :io.reader;
 import :io.writer;
 import :types.core;
 
 import :impl.concepts;
+import :impl.meta;
 
 namespace pak {
 
@@ -45,15 +47,6 @@ namespace pak {
 
             consteval auto max_value_width(std::meta::info type) -> int {
                 return impl::bit_width_of(type) - is_signed_type(type);
-            }
-
-            consteval auto is_integer_type(std::meta::info type) {
-                /* NOTE: This will include character types. */
-                return (
-                    is_integral_type(type)
-
-                    and remove_cv(type) != ^^bool
-                );
             }
 
             /*
@@ -104,7 +97,7 @@ namespace pak {
             bool        is_signed;
 
             static consteval auto _check_type(std::meta::info type) -> void {
-                if (not impl::is_integer_type(type)) {
+                if (not pak::impl::is_integer_type(type)) {
                     pak::const_error(
                         "Provided type is not a non-bool integer type",
 
@@ -167,7 +160,7 @@ namespace pak {
 
             consteval auto can_marshal_into(this const integer_marshal_info &self, std::meta::info type) -> bool {
                 return (
-                    impl::is_integer_type(type)
+                    pak::impl::is_integer_type(type)
 
                     and self.bit_width % 8 == 0
 

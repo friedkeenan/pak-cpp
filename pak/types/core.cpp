@@ -3,7 +3,12 @@ export module pak:types.core;
 import std;
 
 import :expected;
-import :io;
+import :io.reader;
+import :io.writer;
+
+import :impl.meta;
+
+import :types.array_common;
 
 namespace pak {
 
@@ -40,9 +45,7 @@ namespace pak {
 
         and not std::is_array_v<impl::data_type_value<T>>
 
-        and std::is_object_v<impl::data_type_value<T>>
-
-        and std::destructible<impl::data_type_value<T>>
+        and std::movable<impl::data_type_value<T>>
 
         and requires(const T &type, impl::dummy_reader &reader) {
             { type.unpack_impl(reader) } -> impl::value_expected<impl::data_type_value<T>>;
@@ -64,12 +67,43 @@ namespace pak {
         export template<pak::data_type Element, std::size_t Size>
         struct fixed_size_array;
 
+        /* Forward declare. */
+        export template<
+            pak::data_type Element,
+            pak::data_type Prefix,
+            typename Container = std::vector<typename Element::value_type>
+        >
+        requires (
+            pak::impl::is_integer_type(^^typename Prefix::value_type)
+
+            and impl::sequence_container_of<Container, typename Element::value_type>
+        )
+        struct prefixed_array;
+
     }
 
     namespace impl {
 
+        template<pak::data_type Type, pak::reader Reader>
+        using data_type_unpack_result = decltype(
+            std::declval<const Type &>().unpack_impl(
+                std::declval<Reader &>()
+            )
+        );
+
+        template<pak::data_type Type, pak::writer Writer>
+        using data_type_pack_result = decltype(
+            std::declval<const Type &>().pack_impl(
+                std::declval<Writer &>(),
+                std::declval<const typename Type::value_type &>()
+            )
+        );
+
         template<pak::static_sized_data_type auto Type>
         constexpr inline auto static_size = Type.static_size();
+
+        template<auto Array, std::meta::info Container>
+        constexpr inline auto with_container = Array.with_container(Container);
 
     }
 
@@ -119,21 +153,21 @@ namespace pak {
             _type_object(std::meta::reflect_constant(type))
         {}
 
-        consteval auto constant(this proto_type self) -> std::meta::info {
+        consteval auto constant(this const proto_type self) -> std::meta::info {
             return self._type_object;
         }
 
-        consteval auto type_of(this proto_type self) -> std::meta::info {
+        consteval auto type_of(this const proto_type self) -> std::meta::info {
             return remove_cv(std::meta::type_of(self.constant()));
         }
 
-        consteval auto has_static_size(this proto_type self) -> bool {
+        consteval auto has_static_size(this const proto_type self) -> bool {
             return impl::satisfies(^^pak::static_sized_data_type, {
                 self.type_of()
             });
         }
 
-        consteval auto static_size(this proto_type self) -> std::size_t {
+        consteval auto static_size(this const proto_type self) -> std::size_t {
             if (not self.has_static_size()) {
                 pak::const_error(
                     "The data type does not have a static size",
@@ -147,13 +181,76 @@ namespace pak {
             ));
         }
 
-        consteval auto value_type(this proto_type self) -> std::meta::info {
+        consteval auto value_type(this const proto_type self) -> std::meta::info {
             return dealias(substitute(
                 ^^impl::data_type_value, {self.type_of()}
             ));
         }
 
-        consteval auto operator [](this proto_type self, const std::size_t size) -> proto_type {
+        consteval auto unpack_result(this const proto_type self, const std::meta::info reader_type) -> std::meta::info {
+            if (not impl::satisfies(^^pak::reader, {reader_type})) {
+                pak::const_error(
+                    "Provided type does not model 'pak::reader'",
+
+                    {reader_type}
+                );
+            }
+
+            return dealias(substitute(^^impl::data_type_unpack_result, {
+                self.type_of(),
+                reader_type
+            }));
+        }
+
+        consteval auto rebind_unpack_result(this const proto_type self, const std::meta::info reader_type) -> pak::expected_rebinder {
+            return pak::expected_rebinder(self.unpack_result(reader_type));
+        }
+
+        consteval auto pack_result(this const proto_type self, const std::meta::info writer_type) -> std::meta::info {
+            if (not impl::satisfies(^^pak::writer, {writer_type})) {
+                pak::const_error(
+                    "Provided type does not model 'pak::writer'",
+
+                    {writer_type}
+                );
+            }
+
+            return dealias(substitute(^^impl::data_type_pack_result, {
+                self.type_of(),
+                writer_type
+            }));
+        }
+
+        consteval auto rebind_pack_result(this const proto_type self, const std::meta::info writer_type) -> pak::expected_rebinder {
+            return pak::expected_rebinder(self.pack_result(writer_type));
+        }
+
+        consteval auto is(this const proto_type self, std::meta::info sort) {
+            sort = dealias(sort);
+
+            const auto type = self.type_of();
+
+            if (is_type(sort)) {
+                return sort == type;
+            }
+
+            if (is_template(sort)) {
+                if (not has_template_arguments(type)) {
+                    return false;
+                }
+
+                return sort == template_of(type);
+            }
+
+            pak::const_error(
+                "Unable to test whether the data type is of the provided sort",
+
+                {sort}
+            );
+        }
+
+        /* The index operator overload for fixed size arrays. */
+        consteval auto operator [](this const proto_type self, const std::size_t size) -> proto_type {
             const auto array_type = substitute(^^types::fixed_size_array, {
                 self.type_of(), std::meta::reflect_constant(size)
             });
@@ -161,6 +258,31 @@ namespace pak {
             return proto_type::construct(array_type, {
                 self.constant()
             });
+        }
+
+        /* The index operator overload for prefixed arrays. */
+        consteval auto operator [](this const proto_type self, const proto_type prefix) -> proto_type {
+            return proto_type::construct(^^types::prefixed_array, {
+                self.constant(),
+                prefix.constant()
+            });
+        }
+
+        consteval auto with_container(this const proto_type self, const std::meta::info container) -> proto_type {
+            if (not self.is(^^types::prefixed_array)) {
+                pak::const_error(
+                    "Unable to specify the container for the data type",
+
+                    {self.constant()}
+                );
+            }
+
+            return extract<proto_type>(substitute(
+                ^^impl::with_container, {
+                    self.constant(),
+                    std::meta::reflect_constant(container)
+                }
+            ));
         }
     };
 
@@ -172,6 +294,42 @@ namespace pak {
     )
     struct data_type_interface {
         consteval data_type_interface() = default;
+
+        static consteval auto unpack_result(const std::meta::info reader_type) -> std::meta::info {
+            if (not impl::satisfies(^^pak::reader, {reader_type})) {
+                pak::const_error(
+                    "Provided type does not model 'pak::reader'",
+
+                    {reader_type}
+                );
+            }
+
+            return dealias(substitute(^^impl::data_type_unpack_result, {
+                ^^Derived, reader_type
+            }));
+        }
+
+        static consteval auto rebind_unpack_result(const std::meta::info reader_type) -> pak::expected_rebinder {
+            return pak::expected_rebinder(unpack_result(reader_type));
+        }
+
+        static consteval auto pack_result(const std::meta::info writer_type) -> std::meta::info {
+            if (not impl::satisfies(^^pak::writer, {writer_type})) {
+                pak::const_error(
+                    "Provided type does not model 'pak::writer'",
+
+                    {writer_type}
+                );
+            }
+
+            return dealias(substitute(^^impl::data_type_pack_result, {
+                ^^Derived, writer_type
+            }));
+        }
+
+        static consteval auto rebind_pack_result(const std::meta::info writer_type) -> pak::expected_rebinder {
+            return pak::expected_rebinder(pack_result(writer_type));
+        }
 
         constexpr auto unpack(this const Derived &self, pak::reader auto &reader) -> auto
             requires (pak::data_type<Derived>)
@@ -208,6 +366,14 @@ namespace pak {
 
             return pak::proto_type::construct(array_type, {
                 std::meta::reflect_constant(self)
+            });
+        }
+
+        /* The index operator overload for prefixed arrays. */
+        consteval auto operator [](this const Derived &self, const pak::proto_type prefix) -> pak::proto_type {
+            return pak::proto_type::construct(^^types::prefixed_array, {
+                std::meta::reflect_constant(self),
+                prefix.constant()
             });
         }
     };
