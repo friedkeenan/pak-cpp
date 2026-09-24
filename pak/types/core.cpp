@@ -295,7 +295,9 @@ namespace pak {
     struct data_type_interface {
         consteval data_type_interface() = default;
 
-        static consteval auto unpack_result(const std::meta::info reader_type) -> std::meta::info {
+        static consteval auto unpack_result(const std::meta::info reader_type) -> std::meta::info
+            requires (pak::data_type<Derived>)
+        {
             if (not impl::satisfies(^^pak::reader, {reader_type})) {
                 pak::const_error(
                     "Provided type does not model 'pak::reader'",
@@ -309,11 +311,15 @@ namespace pak {
             }));
         }
 
-        static consteval auto rebind_unpack_result(const std::meta::info reader_type) -> pak::expected_rebinder {
+        static consteval auto rebind_unpack_result(const std::meta::info reader_type) -> pak::expected_rebinder
+            requires (pak::data_type<Derived>)
+        {
             return pak::expected_rebinder(unpack_result(reader_type));
         }
 
-        static consteval auto pack_result(const std::meta::info writer_type) -> std::meta::info {
+        static consteval auto pack_result(const std::meta::info writer_type) -> std::meta::info
+            requires (pak::data_type<Derived>)
+        {
             if (not impl::satisfies(^^pak::writer, {writer_type})) {
                 pak::const_error(
                     "Provided type does not model 'pak::writer'",
@@ -327,7 +333,9 @@ namespace pak {
             }));
         }
 
-        static consteval auto rebind_pack_result(const std::meta::info writer_type) -> pak::expected_rebinder {
+        static consteval auto rebind_pack_result(const std::meta::info writer_type) -> pak::expected_rebinder
+            requires (pak::data_type<Derived>)
+        {
             return pak::expected_rebinder(pack_result(writer_type));
         }
 
