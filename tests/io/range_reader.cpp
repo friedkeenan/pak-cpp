@@ -11,6 +11,7 @@ constexpr auto test_range_reader() -> void {
     auto reader = pak::range_reader(data);
 
     pak::expect(reader.remaining_bytes() == 3);
+    pak::expect(not reader.is_at_end());
 
     std::array<pak::byte, 2> result;
 
@@ -24,6 +25,7 @@ constexpr auto test_range_reader() -> void {
     });
 
     pak::expect(reader.remaining_bytes() == 1);
+    pak::expect(not reader.is_at_end());
 
     result = {};
 
@@ -44,6 +46,7 @@ constexpr auto test_range_reader() -> void {
     pak::expect(result[0] == pak::byte{0x44});
 
     pak::expect(reader.remaining_bytes() == 0);
+    pak::expect(reader.is_at_end());
 
     /* Try to read more data even though the reader is expended. */
     read_result = reader.read_exactly(result);

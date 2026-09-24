@@ -71,7 +71,31 @@ namespace pak {
             return self.remaining_bytes_impl();
         }
 
-        /* TODO: Add 'is_at_eof' method? How would that interact with unbounded arrays versus unchecked optionals? */
+        constexpr auto is_at_end(this const Derived &self) -> bool
+            requires (pak::reader<Derived>)
+        {
+            if constexpr (requires { self.is_at_end_impl(); }) {
+                static_assert(
+                    std::convertible_to<decltype(self.is_at_end_impl()), bool>,
+
+                    "A reader's 'is_at_end_impl' method must be boolean-testable"
+                );
+
+                return self.is_at_end_impl();
+            } else if constexpr (pak::sized_reader<Derived>) {
+                return self.remaining_bytes() == 0;
+            } else {
+                /*
+                    NOTE: If a reader does not provide
+                    its own 'is_at_end_impl' and is
+                    not a 'pak::sized_reader', then
+                    we presume that it can never be
+                    at the end of its data.
+                */
+
+                return false;
+            }
+        }
     };
 
     namespace impl {

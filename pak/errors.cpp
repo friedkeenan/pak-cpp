@@ -7,8 +7,6 @@ namespace pak::error {
     /*
         An error indicating that a read operation
         only managed to read a certain number of bytes.
-
-        TODO: Mark as an EOF error.
     */
     export struct partial_read {
         /* The number of bytes which were able to be read. */

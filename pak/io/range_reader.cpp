@@ -87,6 +87,10 @@ namespace pak {
             return std::ranges::size(self._range);
         }
 
+        constexpr auto is_at_end_impl(this const range_reader &self) -> bool {
+            return self._range.empty();
+        }
+
         constexpr auto read_exactly_impl(this range_reader &self, const std::span<pak::byte> output) -> pak::expected<void, error::partial_read> {
             using difference_type = std::iter_difference_t<Iter>;
 
