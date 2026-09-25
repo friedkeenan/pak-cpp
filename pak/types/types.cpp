@@ -8,4 +8,5 @@ export import :types.integer;
 export import :types.fixed_size_array;
 export import :types.floating;
 export import :types.prefixed_array;
+export import :types.prefixed_optional;
 export import :types.unbounded_array;
