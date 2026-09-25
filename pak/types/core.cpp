@@ -270,6 +270,14 @@ namespace pak {
 
         /* The index operator overload for prefixed arrays. */
         consteval auto operator [](this const proto_type self, const proto_type prefix) -> proto_type {
+            if (not impl::is_integer_type(prefix.value_type())) {
+                pak::const_error(
+                    "Provided array prefix does not have a non-bool integer value type",
+
+                    {prefix.constant()}
+                );
+            }
+
             return proto_type::construct(^^types::prefixed_array, {
                 self.constant(),
                 prefix.constant()
@@ -396,6 +404,14 @@ namespace pak {
         consteval auto operator [](this const Derived &self, const pak::proto_type prefix) -> pak::proto_type
             requires (pak::data_type<Derived>)
         {
+            if (not impl::is_integer_type(prefix.value_type())) {
+                pak::const_error(
+                    "Provided array prefix does not have a non-bool integer value type",
+
+                    {prefix.constant()}
+                );
+            }
+
             return pak::proto_type::construct(^^types::prefixed_array, {
                 std::meta::reflect_constant(self),
                 prefix.constant()
