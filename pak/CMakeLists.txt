@@ -52,6 +52,7 @@ target_sources(pak
         variant.cpp
 
         impl/concepts.cpp
+        impl/compare.cpp
         impl/meta.cpp
         impl/recursive_union.cpp
 )

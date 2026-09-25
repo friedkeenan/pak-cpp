@@ -55,6 +55,42 @@ namespace pak::impl {
         );
     }
 
+    consteval auto underlying_integer_of(std::meta::info type) {
+        type = dealias(type);
+
+        if (not impl::is_integer_type(type)) {
+            pak::const_error(
+                "Provided type is not a non-bool integer type",
+
+                {type}
+            );
+        }
+
+        const auto base = remove_cv(type);
+
+        if (base == ^^char) {
+            if (is_signed_type(^^char)) {
+                return impl::copy_cvref(type, ^^signed char);
+            }
+
+            return impl::copy_cvref(type, ^^unsigned char);
+        }
+
+        if (base == ^^char8_t) {
+            return impl::copy_cvref(type, ^^unsigned char);
+        }
+
+        if (base == ^^char16_t) {
+            return impl::copy_cvref(type, ^^typename std::uint_least16_t);
+        }
+
+        if (base == ^^char32_t) {
+            return impl::copy_cvref(type, ^^typename std::uint_least32_t);
+        }
+
+        return type;
+    }
+
     /*
         The standard 'std::make_unsigned' type trait
         does what one would expect for signed and
@@ -101,25 +137,7 @@ namespace pak::impl {
             );
         }
 
-        const auto base = remove_cv(type);
-
-        if (base == ^^char) {
-            return impl::copy_cvref(type, ^^unsigned char);
-        }
-
-        if (base == ^^char8_t) {
-            return impl::copy_cvref(type, ^^unsigned char);
-        }
-
-        if (base == ^^char16_t) {
-            return impl::copy_cvref(type, ^^typename std::uint_least16_t);
-        }
-
-        if (base == ^^char32_t) {
-            return impl::copy_cvref(type, ^^typename std::uint_least32_t);
-        }
-
-        return std::meta::make_unsigned(type);
+        return std::meta::make_unsigned(impl::underlying_integer_of(type));
     }
 
     template<std::meta::info T, auto... Args>

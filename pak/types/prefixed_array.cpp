@@ -7,6 +7,7 @@ import :types.array_common;
 import :types.core;
 
 import :impl.meta;
+import :impl.compare;
 
 namespace pak::types {
 
@@ -69,7 +70,7 @@ namespace pak::types {
             auto container = Container();
 
             if constexpr (HasMaxSize) {
-                if (std::cmp_greater(*size_result, std::as_const(container).max_size())) {
+                if (pak::impl::cmp_greater(*size_result, std::as_const(container).max_size())) {
                     return Result(std::unexpected(
                         error::array_exceeded_max_size{}
                     ));
@@ -79,7 +80,7 @@ namespace pak::types {
             if constexpr (impl::reservable_container<Container>) {
                 using ContainerSize = std::ranges::range_size_t<decltype(container)>;
 
-                static constexpr bool PrefixCanExceedSize = std::cmp_greater(
+                static constexpr bool PrefixCanExceedSize = pak::impl::cmp_greater(
                     std::numeric_limits<typename Prefix::value_type>::max(),
                     std::numeric_limits<ContainerSize>::max()
                 );
@@ -89,7 +90,7 @@ namespace pak::types {
                     specified size should already be known as suitable.
                 */
                 if constexpr (PrefixCanExceedSize and not HasMaxSize) {
-                    if (std::cmp_less_equal(*size_result, std::numeric_limits<ContainerSize>::max())) {
+                    if (pak::impl::cmp_less_equal(*size_result, std::numeric_limits<ContainerSize>::max())) {
                         container.reserve(static_cast<ContainerSize>(*size_result));
                     }
                 } else {
@@ -111,7 +112,7 @@ namespace pak::types {
 
         template<pak::writer W>
         constexpr auto pack_impl(this const prefixed_array &self, W &writer, const value_type &value) -> auto {
-            static constexpr bool SizeCanExceedPrefix = std::cmp_greater(
+            static constexpr bool SizeCanExceedPrefix = pak::impl::cmp_greater(
                 std::numeric_limits<std::ranges::range_size_t<decltype(value)>>::max(),
                 std::numeric_limits<typename Prefix::value_type>::max()
             );
@@ -129,7 +130,7 @@ namespace pak::types {
             const auto size = std::ranges::size(value);
 
             if constexpr (SizeCanExceedPrefix) {
-                if (std::cmp_greater(size, std::numeric_limits<typename Prefix::value_type>::max())) {
+                if (pak::impl::cmp_greater(size, std::numeric_limits<typename Prefix::value_type>::max())) {
                     return Result(std::unexpected(
                         error::array_too_large_for_prefix{}
                     ));
