@@ -42,6 +42,7 @@ target_sources(pak
         types/array_common.cpp
         types/boolean.cpp
         types/core.cpp
+        types/enumeration.cpp
         types/integer.cpp
         types/fixed_size_array.cpp
         types/floating.cpp

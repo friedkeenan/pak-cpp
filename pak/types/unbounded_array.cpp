@@ -18,7 +18,7 @@ namespace pak::types {
 
         [[no_unique_address]] Element _element;
 
-        consteval unbounded_array(const Element &element)
+        consteval explicit unbounded_array(const Element &element)
         :
             _element(element)
         {}

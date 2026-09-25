@@ -140,6 +140,33 @@ namespace pak::impl {
         return std::meta::make_unsigned(impl::underlying_integer_of(type));
     }
 
+    template<typename UnsignedInteger>
+    constexpr inline int bit_width_of_helper = std::bit_width(
+        /*
+            The value range of unsigned integer
+            types goes from 0 to 2^(N-1) inclusive,
+            where N is the width of the integer type.
+
+            The maximum value will therefore
+            need every bit in the type's width
+            to be represented,
+        */
+        std::numeric_limits<UnsignedInteger>::max()
+    );
+
+    consteval auto bit_width_of(std::meta::info type) -> int {
+        /*
+            A signed type has the same
+            width as its corresponding
+            unsigned integer type.
+        */
+        type = impl::make_unsigned(type);
+
+        return extract<int>(substitute(
+            ^^impl::bit_width_of_helper, {type}
+        ));
+    }
+
     template<std::meta::info T, auto... Args>
     requires (requires {
         typename[: T :](Args...);

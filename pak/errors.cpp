@@ -39,4 +39,12 @@ namespace pak::error {
         constexpr auto operator ==(const array_too_large_for_prefix &) const -> bool = default;
     };
 
+    export struct underlying_value_exceeded_enum {
+        constexpr auto operator ==(const underlying_value_exceeded_enum &) const -> bool = default;
+    };
+
+    export struct enum_exceeded_underlying_value {
+        constexpr auto operator ==(const enum_exceeded_underlying_value &) const -> bool = default;
+    };
+
 }

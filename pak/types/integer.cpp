@@ -18,35 +18,8 @@ namespace pak {
 
         namespace impl {
 
-            template<typename UnsignedInteger>
-            constexpr inline int bit_width_of_helper = std::bit_width(
-                /*
-                    The value range of unsigned integer
-                    types goes from 0 to 2^(N-1) inclusive,
-                    where N is the width of the integer type.
-
-                    The maximum value will therefore
-                    need every bit in the type's width
-                    to be represented,
-                */
-                std::numeric_limits<UnsignedInteger>::max()
-            );
-
-            consteval auto bit_width_of(std::meta::info type) -> int {
-                /*
-                    A signed type has the same
-                    width as its corresponding
-                    unsigned integer type.
-                */
-                type = pak::impl::make_unsigned(type);
-
-                return extract<int>(substitute(
-                    ^^impl::bit_width_of_helper, {type}
-                ));
-            }
-
             consteval auto max_value_width(std::meta::info type) -> int {
-                return impl::bit_width_of(type) - is_signed_type(type);
+                return pak::impl::bit_width_of(type) - is_signed_type(type);
             }
 
             /*
@@ -116,7 +89,7 @@ namespace pak {
 
                     and std::cmp_equal(bit_size_of(type), self.bit_width)
 
-                    and impl::bit_width_of(type) == self.bit_width
+                    and pak::impl::bit_width_of(type) == self.bit_width
 
                     and self.is_signed == is_signed_type(type)
                 );
@@ -184,7 +157,7 @@ namespace pak {
 
             types::integer_marshal_info MarshalInfo = {
                 .endian    = std::endian::little,
-                .bit_width = impl::bit_width_of(^^T),
+                .bit_width = pak::impl::bit_width_of(^^T),
                 .is_signed = is_signed_type(^^T)
             }
         >
@@ -256,7 +229,7 @@ namespace pak {
                             }
                         }
 
-                        if constexpr (MarshalInfo.is_signed and impl::bit_width_of(^^T) != MarshalInfo.bit_width) {
+                        if constexpr (MarshalInfo.is_signed and pak::impl::bit_width_of(^^T) != MarshalInfo.bit_width) {
                             static constexpr auto SignBoundary = static_cast<UnsignedT>(
                                 UnsignedT{1} << (MarshalInfo.bit_width - 1)
                             );
@@ -301,9 +274,9 @@ namespace pak {
 
                 auto unsigned_value = std::bit_cast<UnsignedT>(value);
 
-                if constexpr (MarshalInfo.is_signed and MarshalInfo.bit_width != impl::bit_width_of(^^UnsignedT)) {
+                if constexpr (MarshalInfo.is_signed and MarshalInfo.bit_width != pak::impl::bit_width_of(^^UnsignedT)) {
                     static constexpr auto ValueSignBit = static_cast<UnsignedT>(
-                        UnsignedT{1} << (impl::bit_width_of(^^UnsignedT) - 1)
+                        UnsignedT{1} << (pak::impl::bit_width_of(^^UnsignedT) - 1)
                     );
 
                     static constexpr auto MarshalSignBit = static_cast<UnsignedT>(
