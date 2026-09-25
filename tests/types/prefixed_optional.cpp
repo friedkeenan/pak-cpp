@@ -3,7 +3,7 @@ import pak.test;
 [[=pak::test]]
 constexpr auto test_optional_uint8() -> void {
     static constexpr auto Optional = [:
-        pak::prefixed_optional(pak::uint8, pak::boolean)
+        pak::optional(pak::uint8, pak::boolean)
             .constant()
     :];
 
@@ -27,8 +27,8 @@ constexpr auto test_optional_uint8() -> void {
 [[=pak::test]]
 constexpr auto test_optional_optional_uint8() -> void {
     static constexpr auto Optional = [:
-        pak::prefixed_optional(
-            pak::prefixed_optional(pak::uint8, pak::boolean),
+        pak::optional(
+            pak::optional(pak::uint8, pak::boolean),
             pak::boolean
         ).constant()
     :];
@@ -47,7 +47,7 @@ constexpr auto test_optional_optional_uint8() -> void {
 [[=pak::test]]
 constexpr auto test_optional_prefixed_array() -> void {
     static constexpr auto Optional = [:
-        pak::prefixed_optional(pak::uint8[pak::uint16], pak::boolean)
+        pak::optional(pak::uint8[pak::uint16], pak::boolean)
             .constant()
     :];
 

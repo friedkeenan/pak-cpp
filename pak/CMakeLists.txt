@@ -50,6 +50,7 @@ target_sources(pak
         types/prefixed_optional.cpp
         types/types.cpp
         types/unbounded_array.cpp
+        types/unbounded_optional.cpp
 
         variant.cpp
 

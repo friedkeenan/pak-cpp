@@ -67,7 +67,7 @@ namespace pak {
 
     }
 
-    export consteval auto prefixed_optional(const pak::proto_type underlying, const pak::proto_type prefix) -> pak::proto_type {
+    export consteval auto optional(const pak::proto_type underlying, const pak::proto_type prefix) -> pak::proto_type {
         if (prefix.value_type() != ^^bool) {
             pak::const_error(
                 "Provided optional prefix does not have a boolean value type",

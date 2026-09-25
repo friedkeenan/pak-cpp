@@ -10,3 +10,4 @@ export import :types.floating;
 export import :types.prefixed_array;
 export import :types.prefixed_optional;
 export import :types.unbounded_array;
+export import :types.unbounded_optional;
