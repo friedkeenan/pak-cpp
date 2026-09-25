@@ -40,9 +40,9 @@ target_sources(pak
         io/writer.cpp
 
         types/array_common.cpp
+        types/basic_enum.cpp
         types/boolean.cpp
         types/core.cpp
-        types/enumeration.cpp
         types/integer.cpp
         types/fixed_size_array.cpp
         types/floating.cpp

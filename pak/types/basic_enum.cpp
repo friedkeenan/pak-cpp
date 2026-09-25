@@ -1,4 +1,4 @@
-export module pak:types.enumeration;
+export module pak:types.basic_enum;
 
 import std;
 
