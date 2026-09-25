@@ -159,6 +159,17 @@ consteval auto test_prefixed_index() -> void {
 }
 
 [[=pak::test.exclude_runtime()]]
+consteval auto test_unbounded_index() -> void {
+    const pak::proto_type uint8 = pak::uint8;
+
+    pak::expect(uint8[].constant() == std::meta::reflect_constant(
+        pak::types::unbounded_array(
+            pak::uint8
+        )
+    ));
+}
+
+[[=pak::test.exclude_runtime()]]
 consteval auto test_with_container_prefixed_array() -> void {
     const pak::proto_type uint8 = pak::uint8;
 
@@ -177,6 +188,27 @@ consteval auto test_with_container_prefixed_array() -> void {
         >(
             pak::uint8,
             pak::uint16
+        )
+    ));
+}
+
+[[=pak::test.exclude_runtime()]]
+consteval auto test_with_container_unbounded_array() -> void {
+    const pak::proto_type uint8 = pak::uint8;
+
+    const auto uint8_array = uint8[];
+
+    const auto specified_container = uint8_array.with_container(
+        ^^std::list<std::uint_least8_t>
+    );
+
+    pak::expect(specified_container.constant() == std::meta::reflect_constant(
+        pak::types::unbounded_array<
+            std::remove_cv_t<decltype(pak::uint8)>,
+
+            std::list<std::uint_least8_t>
+        >(
+            pak::uint8
         )
     ));
 }

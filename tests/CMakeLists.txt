@@ -11,5 +11,6 @@ pak_test(types/fixed_size_array)
 pak_test(types/floating)
 pak_test(types/prefixed_array)
 pak_test(types/proto_type)
+pak_test(types/unbounded_array)
 
 pak_test(variant)

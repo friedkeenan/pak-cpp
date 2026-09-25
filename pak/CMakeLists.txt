@@ -47,6 +47,7 @@ target_sources(pak
         types/floating.cpp
         types/prefixed_array.cpp
         types/types.cpp
+        types/unbounded_array.cpp
 
         variant.cpp
 

@@ -80,6 +80,14 @@ namespace pak {
         )
         struct prefixed_array;
 
+        /* Forward declare. */
+        export template<
+            pak::data_type Element,
+            typename Container = std::vector<typename Element::value_type>
+        >
+        requires (impl::sequence_container_of<Container, typename Element::value_type>)
+        struct unbounded_array;
+
     }
 
     namespace impl {
@@ -268,8 +276,15 @@ namespace pak {
             });
         }
 
+        /* The index operator overload for unbounded arrays. */
+        consteval auto operator [](this const proto_type self) -> proto_type {
+            return proto_type::construct(^^types::unbounded_array, {
+                self.constant()
+            });
+        }
+
         consteval auto with_container(this const proto_type self, const std::meta::info container) -> proto_type {
-            if (not self.is(^^types::prefixed_array)) {
+            if (not self.is(^^types::prefixed_array) and not self.is(^^types::unbounded_array)) {
                 pak::const_error(
                     "Unable to specify the container for the data type",
 
@@ -378,10 +393,21 @@ namespace pak {
         }
 
         /* The index operator overload for prefixed arrays. */
-        consteval auto operator [](this const Derived &self, const pak::proto_type prefix) -> pak::proto_type {
+        consteval auto operator [](this const Derived &self, const pak::proto_type prefix) -> pak::proto_type
+            requires (pak::data_type<Derived>)
+        {
             return pak::proto_type::construct(^^types::prefixed_array, {
                 std::meta::reflect_constant(self),
                 prefix.constant()
+            });
+        }
+
+        /* The index operator overload for unbounded arrays. */
+        consteval auto operator [](this const Derived &self) -> pak::proto_type
+            requires (pak::data_type<Derived>)
+        {
+            return pak::proto_type::construct(^^types::unbounded_array, {
+                std::meta::reflect_constant(self)
             });
         }
     };

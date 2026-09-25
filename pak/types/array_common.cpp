@@ -130,7 +130,7 @@ namespace pak::types::impl {
         }
     }();
 
-    consteval auto deduce_container(std::meta::info new_container, std::meta::info old_container) -> std::meta::info {
+    consteval auto deduce_container(const std::meta::info new_container, const std::meta::info old_container) -> std::meta::info {
         const auto args = std::vector{
             std::meta::reflect_constant(new_container),
             old_container

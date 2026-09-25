@@ -35,7 +35,11 @@ namespace pak::types {
 
         template<pak::reader R>
         constexpr auto unpack_impl(this const fixed_size_array &self, R &reader) -> auto {
-            using Result = decltype(self._element.unpack(reader))::template rebind<value_type>;
+            using Result = [:
+                Element::rebind_unpack_result(^^R)
+                    .with_value(^^value_type)
+                    .build()
+            :];
 
             if constexpr (Size <= 0) {
                 /* Zero-sized C arrays are disallowed, so they need special handling. */
@@ -94,7 +98,7 @@ namespace pak::types {
 
         template<pak::writer W>
         constexpr auto pack_impl(this const fixed_size_array &self, W &writer, const value_type &value) -> auto {
-            using Result = decltype(self._element.pack(writer, value[0]));
+            using Result = [: Element::pack_result(^^W) :];
 
             for (const auto &elem : value) {
                 auto elem_result = self._element.pack(writer, elem);
