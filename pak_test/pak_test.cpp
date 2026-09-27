@@ -49,13 +49,11 @@ namespace pak {
                 return std::nullopt;
             }
 
-            for (const auto annotation : annotations_of(entity)) {
-                if (remove_cvref(type_of(constant_of(annotation))) == dealias(type)) {
-                    return annotation;
-                }
+            for (const auto annotation : annotations_of_with_type(entity, type)) {
+                return annotation;
             }
 
-            return std::nullopt;;
+            return std::nullopt;
         }
 
         consteval auto is_test_function(std::meta::info entity) -> bool {
