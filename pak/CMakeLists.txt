@@ -51,6 +51,7 @@ target_sources(pak
         types/types.cpp
         types/unbounded_array.cpp
         types/unbounded_optional.cpp
+        types/unsanitized_prefixed_string.cpp
 
         variant.cpp
 

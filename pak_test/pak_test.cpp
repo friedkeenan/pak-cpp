@@ -294,7 +294,7 @@ namespace pak {
                 return 1uz;
             }
 
-            return std::extent_v<Pieces>;
+            return std::extent_v<Pieces> - 1;
         }());
 
     }
@@ -325,8 +325,8 @@ namespace pak {
                     *it = static_cast<pak::byte>(piece);
                     ++it;
                 } else {
-                    for (const auto byte_char : piece) {
-                        _check_byte(piece);
+                    for (const auto byte_char : std::u8string_view(piece)) {
+                        _check_byte(byte_char);
 
                         *it = static_cast<pak::byte>(byte_char);
                         ++it;
@@ -336,7 +336,12 @@ namespace pak {
         }
 
         constexpr auto reader(this const bytes &self) -> auto {
-            return pak::range_reader(self._bytes);
+            /*
+                We convert our underlying array to
+                a dynamic-extent span so the iterator
+                type does not depend on the number of bytes.
+            */
+            return pak::range_reader(std::span<const pak::byte>(self._bytes));
         }
 
         constexpr explicit(false) operator std::span<const pak::byte>(this const bytes &self) {
