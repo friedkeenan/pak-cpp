@@ -13,7 +13,9 @@ constexpr auto test_u8string() -> void {
 
         /* The 'ö' character is encoded with two code units, making the length 5. */
         {u8"Köln", pak::bytes{0x05, 0x00, u8"Köln"}}
-    }).with_info({});
+    }).with_info({
+        .static_size = std::nullopt
+    });
 
     const auto negative_size_bytes = pak::bytes{
         0xFF, 0xFF,
@@ -54,7 +56,9 @@ constexpr auto test_u8string_big_endian() -> void {
 
         /* The 'ö' character is encoded with two code units, making the length 5. */
         {u8"Köln", pak::bytes{0x05, 0x00, u8"Köln"}}
-    }).with_info({});
+    }).with_info({
+        .static_size = std::nullopt
+    });
 
     const auto negative_size_bytes = pak::bytes{
         0xFF, 0xFF,
@@ -106,7 +110,9 @@ constexpr auto test_u16string() -> void {
             u8"d", 0x00,
             u8"!", 0x00
         }}
-    }).with_info({});
+    }).with_info({
+        .static_size = std::nullopt
+    });
 
     const auto negative_size_bytes = pak::bytes{
         0xFF, 0xFF,
@@ -159,7 +165,9 @@ constexpr auto test_u16string_big_endian() -> void {
             0x00, u8"d",
             0x00, u8"!"
         }}
-    }).with_info({});
+    }).with_info({
+        .static_size = std::nullopt
+    });
 
     const auto negative_size_bytes = pak::bytes{
         0xFF, 0xFF,
@@ -211,7 +219,9 @@ constexpr auto test_u32string() -> void {
             u8"d", 0x00, 0x00, 0x00,
             u8"!", 0x00, 0x00, 0x00
         }}
-    }).with_info({});
+    }).with_info({
+        .static_size = std::nullopt
+    });
 
     const auto negative_size_bytes = pak::bytes{
         0xFF, 0xFF,
@@ -264,7 +274,9 @@ constexpr auto test_u32string_big_endian() -> void {
             0x00, 0x00, 0x00, u8"d",
             0x00, 0x00, 0x00, u8"!"
         }}
-    }).with_info({});
+    }).with_info({
+        .static_size = std::nullopt
+    });
 
     const auto negative_size_bytes = pak::bytes{
         0xFF, 0xFF,

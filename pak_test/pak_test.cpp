@@ -429,8 +429,29 @@ namespace pak {
             }
         };
 
+        template<typename T>
+        struct specified_optional {
+            std::optional<T> _underlying;
+
+            specified_optional() = delete("This optional must be explicitly specified");
+
+            template<std::convertible_to<std::optional<T>> Other>
+            constexpr explicit(false) specified_optional(Other &&other)
+            :
+                _underlying(std::forward<Other>(other))
+            {}
+
+            constexpr auto has_value(this const specified_optional &self) -> bool {
+                return self._underlying.has_value();
+            }
+
+            constexpr auto operator *(this const specified_optional &self) -> decltype(auto) {
+                return *self._underlying;
+            }
+        };
+
         struct data_type_info {
-            std::optional<std::size_t> static_size;
+            impl::specified_optional<std::size_t> static_size;
         };
 
         template<pak::data_type Type>
@@ -439,7 +460,7 @@ namespace pak {
 
             constexpr auto with_info(
                 this const data_type_info_tester &self,
-                impl::data_type_info info,
+                const impl::data_type_info info,
 
                 impl::error_reporter report_error = {}
             ) -> void {

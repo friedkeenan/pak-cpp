@@ -11,7 +11,9 @@ constexpr auto test_optional_uint8() -> void {
 
         {0, pak::bytes{0x00}},
         {1, pak::bytes{0x01}}
-    }).with_info({});
+    }).with_info({
+        .static_size = std::nullopt
+    });
 }
 
 [[=pak::test]]
@@ -25,7 +27,9 @@ constexpr auto test_optional_uint16() -> void {
 
         {0, pak::bytes{0x00, 0x00}},
         {1, pak::bytes{0x01, 0x00}}
-    }).with_info({});
+    }).with_info({
+        .static_size = std::nullopt
+    });
 
     const auto not_enough_bytes = pak::bytes{0x02};
 
@@ -51,7 +55,9 @@ constexpr auto test_optional_optional_uint8() -> void {
         {std::nullopt, pak::bytes{}},
 
         {InnerOpt{1}, pak::bytes{0x01}}
-    }).with_info({});
+    }).with_info({
+        .static_size = std::nullopt
+    });
 
     auto bytes = std::vector<pak::byte>();
 
