@@ -68,6 +68,16 @@ namespace pak {
             for (const auto member : members_of(ns, std::meta::access_context::unchecked())) {
                 const auto test_annotation = impl::annotation_of_type(member, ^^impl::test_t);
                 if (not test_annotation.has_value()) {
+                    if (has_identifier(member) and identifier_of(member).starts_with("test")) {
+                        pak::const_error(
+                            std::string("Entity '") + display_string_of(member) + "' was "
+                            "given a name starting with 'test' but was not annotated as "
+                            "being a test function",
+
+                            {member}
+                        );
+                    }
+
                     continue;
                 }
 
@@ -75,6 +85,15 @@ namespace pak {
                     pak::const_error(
                         std::string("Entity '") + display_string_of(member) + "' was "
                         "annotated as a test function but is not suitable as a test function",
+
+                        {member}
+                    );
+                }
+
+                if (not has_identifier(member) or not identifier_of(member).starts_with("test")) {
+                    pak::const_error(
+                        std::string("Test function '") + display_string_of(member) + "' was "
+                        "not given a name starting with 'test'",
 
                         {member}
                     );
