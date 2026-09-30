@@ -6,4 +6,5 @@ export import :errors;
 export import :expected;
 export import :io;
 export import :types;
+export import :utf;
 export import :variant;

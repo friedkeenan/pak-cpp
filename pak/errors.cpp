@@ -47,4 +47,10 @@ namespace pak::error {
         constexpr auto operator ==(const enum_exceeded_underlying_value &) const -> bool = default;
     };
 
+    export struct invalid_utf_sequence {
+        std::size_t position;
+
+        constexpr auto operator ==(const invalid_utf_sequence &) const -> bool = default;
+    };
+
 }

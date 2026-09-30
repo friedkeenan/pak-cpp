@@ -17,4 +17,6 @@ pak_test(types/unbounded_array)
 pak_test(types/unbounded_optional)
 pak_test(types/unsanitized_prefixed_string)
 
+pak_test(utf)
+
 pak_test(variant)

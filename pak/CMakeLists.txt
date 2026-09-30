@@ -53,6 +53,8 @@ target_sources(pak
         types/unbounded_optional.cpp
         types/unsanitized_prefixed_string.cpp
 
+        utf.cpp
+
         variant.cpp
 
         impl/concepts.cpp
