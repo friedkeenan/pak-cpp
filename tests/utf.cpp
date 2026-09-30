@@ -13,6 +13,10 @@ constexpr auto test_validate_utf32() -> void {
     result = pak::validate_utf(U"κόσμε");
 
     pak::expect(result.has_value());
+
+    result = pak::validate_utf(U"");
+
+    pak::expect(result.has_value());
 }
 
 [[=pak::test]]
@@ -65,6 +69,10 @@ constexpr auto test_validate_utf16() -> void {
     pak::expect(result.has_value());
 
     result = pak::validate_utf(u"κόσμε");
+
+    pak::expect(result.has_value());
+
+    result = pak::validate_utf(u"");
 
     pak::expect(result.has_value());
 
@@ -148,6 +156,10 @@ constexpr auto test_validate_utf8() -> void {
     pak::expect(result.has_value());
 
     result = pak::validate_utf(u8"κόσμε");
+
+    pak::expect(result.has_value());
+
+    result = pak::validate_utf(u8"");
 
     pak::expect(result.has_value());
 }
