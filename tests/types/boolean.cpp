@@ -9,7 +9,7 @@ constexpr auto test_boolean() -> void {
         .static_size = 1
     });
 
-    /* Non-zero values other than 1 also marshal to 'true'. */
+    /* Non-zero values other than 1 also serialize to 'true'. */
     const auto bytes = pak::bytes{0x42};
     auto reader = bytes.reader();
 

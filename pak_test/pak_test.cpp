@@ -399,7 +399,7 @@ namespace pak {
         };
 
         template<typename Value>
-        struct marshal_test_case {
+        struct serialize_test_case {
             Value _value;
 
             /*
@@ -416,15 +416,15 @@ namespace pak {
             */
             impl::with_reporter<std::span<const pak::byte>> _bytes;
 
-            constexpr auto bytes(this const marshal_test_case &self) -> std::span<const pak::byte> {
+            constexpr auto bytes(this const serialize_test_case &self) -> std::span<const pak::byte> {
                 return self._bytes._obj;
             }
 
-            constexpr auto reader(this const marshal_test_case &self) -> auto {
+            constexpr auto reader(this const serialize_test_case &self) -> auto {
                 return pak::range_reader(self.bytes());
             }
 
-            constexpr auto report_error(this const marshal_test_case &self, std::string_view message) -> void {
+            constexpr auto report_error(this const serialize_test_case &self, std::string_view message) -> void {
                 self._bytes._report_error(message);
             }
         };
@@ -486,7 +486,7 @@ namespace pak {
     requires (std::equality_comparable<typename Type::value_type>)
     constexpr auto test_data_type(
         const Type &type,
-        std::initializer_list<impl::marshal_test_case<typename Type::value_type>> cases
+        std::initializer_list<impl::serialize_test_case<typename Type::value_type>> cases
     ) -> impl::data_type_info_tester<Type> {
         for (const auto &test_case : cases) {
             auto packed_bytes = std::vector<pak::byte>();

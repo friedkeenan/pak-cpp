@@ -9,7 +9,7 @@ namespace pak {
         alias any other type, which may lead
         to unoptimal codegen in certain cases,
         when we don't really need it to alias
-        in the first place for data marshaling.
+        in the first place for data serialization.
 
         And so we use our own 'pak::byte'
         instead, which has the same properties

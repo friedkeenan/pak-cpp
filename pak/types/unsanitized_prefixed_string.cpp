@@ -50,7 +50,7 @@ namespace pak::unsanitized {
                 const auto integer_type = substitute(^^pak::types::integer, {
                     impl::code_unit_for(bit_width),
 
-                    std::meta::reflect_constant(pak::types::integer_marshal_info{
+                    std::meta::reflect_constant(pak::types::integer_serialize_info{
                         .endian    = endian,
                         .bit_width = bit_width,
                         .is_signed = false

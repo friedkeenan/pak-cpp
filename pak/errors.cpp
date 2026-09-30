@@ -18,7 +18,7 @@ namespace pak::error {
     /*
         An error indicating that a supplied
         integer value was outside the value
-        range for marshaling the integer.
+        range for serializing the integer.
     */
     export struct exceeded_integer_range {
         int  bit_width;

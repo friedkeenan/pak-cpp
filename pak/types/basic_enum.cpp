@@ -187,7 +187,7 @@ namespace pak {
 
     /*
         This is called 'basic_enum' because there
-        are other reasonable ways to marshal an
+        are other reasonable ways to serialize an
         enumeration, such as only accepting a
         value if it has been explicitly enumerated,
         or accepting non-enumerated values but

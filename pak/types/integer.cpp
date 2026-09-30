@@ -64,7 +64,7 @@ namespace pak {
             }
         }
 
-        export struct integer_marshal_info {
+        export struct integer_serialize_info {
             std::endian endian;
             int         bit_width;
             bool        is_signed;
@@ -79,7 +79,7 @@ namespace pak {
                 }
             }
 
-            consteval auto can_bit_cast_into(this const integer_marshal_info &self, std::meta::info type) -> bool {
+            consteval auto can_bit_cast_into(this const integer_serialize_info &self, std::meta::info type) -> bool {
                 _check_type(type);
 
                 return (
@@ -95,7 +95,7 @@ namespace pak {
                 );
             }
 
-            consteval auto has_supported_endian_for(this const integer_marshal_info &self, std::meta::info type) -> bool {
+            consteval auto has_supported_endian_for(this const integer_serialize_info &self, std::meta::info type) -> bool {
                 _check_type(type);
 
                 return (
@@ -107,11 +107,11 @@ namespace pak {
                 );
             }
 
-            consteval auto max_value_width(this const integer_marshal_info &self) -> int {
+            consteval auto max_value_width(this const integer_serialize_info &self) -> int {
                 return self.bit_width - self.is_signed;
             }
 
-            consteval auto value_range_fits_into(this const integer_marshal_info &self, std::meta::info type) -> bool {
+            consteval auto value_range_fits_into(this const integer_serialize_info &self, std::meta::info type) -> bool {
                 _check_type(type);
 
                 if (self.is_signed and is_unsigned_type(type)) {
@@ -121,7 +121,7 @@ namespace pak {
                 return self.max_value_width() <= impl::max_value_width(type);
             }
 
-            consteval auto has_exact_value_range_of(this const integer_marshal_info &self, std::meta::info type) -> bool {
+            consteval auto has_exact_value_range_of(this const integer_serialize_info &self, std::meta::info type) -> bool {
                 _check_type(type);
 
                 if (self.is_signed != is_signed_type(type)) {
@@ -131,7 +131,7 @@ namespace pak {
                 return self.max_value_width() == impl::max_value_width(type);
             }
 
-            consteval auto can_marshal_into(this const integer_marshal_info &self, std::meta::info type) -> bool {
+            consteval auto can_serialize_into(this const integer_serialize_info &self, std::meta::info type) -> bool {
                 return (
                     pak::impl::is_integer_type(type)
 
@@ -143,7 +143,7 @@ namespace pak {
                 );
             }
 
-            consteval auto with_endian(this const integer_marshal_info &self, std::endian endian) -> integer_marshal_info {
+            consteval auto with_endian(this const integer_serialize_info &self, std::endian endian) -> integer_serialize_info {
                 return {
                     .endian    = endian,
                     .bit_width = self.bit_width,
@@ -155,36 +155,36 @@ namespace pak {
         export template<
             typename T,
 
-            types::integer_marshal_info MarshalInfo = {
+            types::integer_serialize_info SerializeInfo = {
                 .endian    = std::endian::little,
                 .bit_width = pak::impl::bit_width_of(^^T),
                 .is_signed = is_signed_type(^^T)
             }
         >
-        requires (MarshalInfo.can_marshal_into(^^T))
-        struct integer : pak::data_type_interface<integer<T, MarshalInfo>> {
+        requires (SerializeInfo.can_serialize_into(^^T))
+        struct integer : pak::data_type_interface<integer<T, SerializeInfo>> {
             using value_type = T;
 
-            static consteval auto marshal_info() -> types::integer_marshal_info {
-                return MarshalInfo;
+            static consteval auto serialize_info() -> types::integer_serialize_info {
+                return SerializeInfo;
             }
 
             static constexpr auto endian() -> std::endian {
-                return MarshalInfo.endian;
+                return SerializeInfo.endian;
             }
 
             static constexpr auto is_within_value_range(const T value) noexcept -> bool {
-                if constexpr (MarshalInfo.has_exact_value_range_of(^^T)) {
+                if constexpr (SerializeInfo.has_exact_value_range_of(^^T)) {
                     return true;
                 } else {
                     static constexpr auto MaxValue = static_cast<T>(
                         std::numeric_limits<T>::max() >> (
-                            impl::max_value_width(^^T) - MarshalInfo.max_value_width()
+                            impl::max_value_width(^^T) - SerializeInfo.max_value_width()
                         )
                     );
 
                     static constexpr auto MinValue = []() {
-                        if constexpr (MarshalInfo.is_signed) {
+                        if constexpr (SerializeInfo.is_signed) {
                             return static_cast<T>(
                                 -MaxValue - 1
                             );
@@ -198,22 +198,22 @@ namespace pak {
             }
 
             static constexpr auto static_size_impl() -> std::size_t {
-                return MarshalInfo.bit_width / 8;
+                return SerializeInfo.bit_width / 8;
             }
 
             template<pak::reader R>
             static constexpr auto unpack_impl(R &reader) -> auto {
-                std::array<pak::byte, MarshalInfo.bit_width / 8> data;
+                std::array<pak::byte, SerializeInfo.bit_width / 8> data;
 
                 return reader.read_exactly(data).transform([&]() {
-                    if constexpr (MarshalInfo.can_bit_cast_into(^^T)) {
+                    if constexpr (SerializeInfo.can_bit_cast_into(^^T)) {
                         return std::bit_cast<T>(data);
                     } else {
                         using UnsignedT = std::make_unsigned_t<T>;
 
                         auto result = UnsignedT{};
 
-                        if constexpr (MarshalInfo.endian == std::endian::little) {
+                        if constexpr (SerializeInfo.endian == std::endian::little) {
                             for (const auto byte : data | std::views::reverse) {
                                 result = impl::shift_left_8(result);
 
@@ -229,9 +229,9 @@ namespace pak {
                             }
                         }
 
-                        if constexpr (MarshalInfo.is_signed and pak::impl::bit_width_of(^^T) != MarshalInfo.bit_width) {
+                        if constexpr (SerializeInfo.is_signed and pak::impl::bit_width_of(^^T) != SerializeInfo.bit_width) {
                             static constexpr auto SignBoundary = static_cast<UnsignedT>(
-                                UnsignedT{1} << (MarshalInfo.bit_width - 1)
+                                UnsignedT{1} << (SerializeInfo.bit_width - 1)
                             );
 
                             if (result >= SignBoundary) {
@@ -251,7 +251,7 @@ namespace pak {
 
             template<pak::writer W>
             static constexpr auto pack_impl(W &writer, const T value) -> auto {
-                static constexpr bool ValueCanExceedRange = not MarshalInfo.has_exact_value_range_of(^^T);
+                static constexpr bool ValueCanExceedRange = not SerializeInfo.has_exact_value_range_of(^^T);
 
                 using Result = [:
                     pak::rebind_writer_result(^^W)
@@ -264,8 +264,8 @@ namespace pak {
                 if constexpr (ValueCanExceedRange) {
                     if (not is_within_value_range(value)) {
                         return Result(std::unexpected(error::exceeded_integer_range{
-                            .bit_width = MarshalInfo.bit_width,
-                            .is_signed = MarshalInfo.is_signed
+                            .bit_width = SerializeInfo.bit_width,
+                            .is_signed = SerializeInfo.is_signed
                         }));
                     }
                 }
@@ -274,29 +274,29 @@ namespace pak {
 
                 auto unsigned_value = std::bit_cast<UnsignedT>(value);
 
-                if constexpr (MarshalInfo.is_signed and MarshalInfo.bit_width != pak::impl::bit_width_of(^^UnsignedT)) {
+                if constexpr (SerializeInfo.is_signed and SerializeInfo.bit_width != pak::impl::bit_width_of(^^UnsignedT)) {
                     static constexpr auto ValueSignBit = static_cast<UnsignedT>(
                         UnsignedT{1} << (pak::impl::bit_width_of(^^UnsignedT) - 1)
                     );
 
-                    static constexpr auto MarshalSignBit = static_cast<UnsignedT>(
-                        UnsignedT{1} << (MarshalInfo.bit_width - 1)
+                    static constexpr auto SerializeSignBit = static_cast<UnsignedT>(
+                        UnsignedT{1} << (SerializeInfo.bit_width - 1)
                     );
 
                     if ((unsigned_value & ValueSignBit) != 0) {
                         /* Remove the value's sign bit. */
                         unsigned_value &= ~ValueSignBit;
 
-                        /* Add the proper sign bit for marshaling. */
-                        unsigned_value |= MarshalSignBit;
+                        /* Add the proper sign bit for serializeing. */
+                        unsigned_value |= SerializeSignBit;
                     }
                 }
 
-                std::array<pak::byte, MarshalInfo.bit_width / 8> data;
+                std::array<pak::byte, SerializeInfo.bit_width / 8> data;
 
-                if constexpr (MarshalInfo.can_bit_cast_into(^^T)) {
+                if constexpr (SerializeInfo.can_bit_cast_into(^^T)) {
                     data = std::bit_cast<decltype(data)>(unsigned_value);
-                } else if constexpr (MarshalInfo.endian == std::endian::little) {
+                } else if constexpr (SerializeInfo.endian == std::endian::little) {
                     for (auto &byte : data) {
                         byte = static_cast<pak::byte>(
                             unsigned_value & 0xFF
@@ -321,26 +321,26 @@ namespace pak {
 
             static constexpr auto little_endian() -> auto
                 requires (
-                    MarshalInfo.with_endian(std::endian::little).can_marshal_into(^^T)
+                    SerializeInfo.with_endian(std::endian::little).can_serialize_into(^^T)
                 )
             {
-                return integer<T, MarshalInfo.with_endian(std::endian::little)>{};
+                return integer<T, SerializeInfo.with_endian(std::endian::little)>{};
             }
 
             static constexpr auto big_endian() -> auto
                 requires (
-                    MarshalInfo.with_endian(std::endian::big).can_marshal_into(^^T)
+                    SerializeInfo.with_endian(std::endian::big).can_serialize_into(^^T)
                 )
             {
-                return integer<T, MarshalInfo.with_endian(std::endian::big)>{};
+                return integer<T, SerializeInfo.with_endian(std::endian::big)>{};
             }
 
             static constexpr auto native_endian() -> auto
                 requires (
-                    MarshalInfo.with_endian(std::endian::native).can_marshal_into(^^T)
+                    SerializeInfo.with_endian(std::endian::native).can_serialize_into(^^T)
                 )
             {
-                return integer<T, MarshalInfo.with_endian(std::endian::native)>{};
+                return integer<T, SerializeInfo.with_endian(std::endian::native)>{};
             }
         };
 
