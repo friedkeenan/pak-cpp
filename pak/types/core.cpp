@@ -76,7 +76,7 @@ namespace pak {
         requires (
             pak::impl::is_integer_type(^^typename Prefix::value_type)
 
-            and impl::sequence_container_of<Container, typename Element::value_type>
+            and impl::sized_sequence_container_of<Container, typename Element::value_type>
         )
         struct prefixed_array;
 

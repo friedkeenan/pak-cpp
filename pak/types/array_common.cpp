@@ -10,9 +10,9 @@ namespace pak::types::impl {
 
     template<typename Container>
     concept reservable_container = (
-        std::ranges::sized_range<Container>
+        std::ranges::sized_range<Container &>
 
-        and requires(Container &c, std::ranges::range_size_t<Container> n) {
+        and requires(Container &c, std::ranges::range_size_t<Container &> n) {
             c.reserve(n);
             { c.capacity() } -> std::same_as<decltype(n)>;
             { c.max_size() } -> std::same_as<decltype(n)>;
@@ -61,14 +61,17 @@ namespace pak::types::impl {
             ValueType
         >
 
-        and std::ranges::sized_range<const Container &>
+        and impl::container_appendable<Container, ValueType>
+    );
+
+    template<typename Container, typename ValueType>
+    concept sized_sequence_container_of = impl::sequence_container_of<Container, ValueType> and (
+        std::ranges::sized_range<const Container &>
 
         /* Integer-like class types are not allowed. */
         and pak::impl::is_integer_type(
             ^^std::ranges::range_size_t<const Container &>
         )
-
-        and impl::container_appendable<Container, ValueType>
     );
 
     template<typename Range>

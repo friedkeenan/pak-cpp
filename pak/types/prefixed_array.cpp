@@ -19,7 +19,7 @@ namespace pak::types {
     requires (
         pak::impl::is_integer_type(^^typename Prefix::value_type)
 
-        and impl::sequence_container_of<Container, typename Element::value_type>
+        and impl::sized_sequence_container_of<Container, typename Element::value_type>
     )
     struct prefixed_array : pak::data_type_interface<prefixed_array<Element, Prefix, Container>> {
         using value_type = Container;
@@ -160,7 +160,7 @@ namespace pak::types {
                 container = impl::deduce_container(container, ^^Container);
             }
 
-            if (not pak::impl::satisfies(^^impl::sequence_container_of, {container, ^^typename Element::value_type})) {
+            if (not pak::impl::satisfies(^^impl::sized_sequence_container_of, {container, ^^typename Element::value_type})) {
                 pak::const_error(
                     "Provided type is not a suitable sequence container of the array element",
 

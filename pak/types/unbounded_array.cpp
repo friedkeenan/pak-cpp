@@ -6,6 +6,8 @@ import :errors;
 import :types.array_common;
 import :types.core;
 
+import :impl.compare;
+
 namespace pak::types {
 
     export template<
@@ -39,6 +41,40 @@ namespace pak::types {
             :];
 
             auto container = Container();
+
+            if constexpr (
+                impl::reservable_container<Container>
+
+                and pak::sized_reader<R>
+
+                and pak::static_sized_data_type<Element>
+            ) {
+                const auto expected_size = reader.remaining_bytes() / self._element.static_size();
+
+                if constexpr (HasMaxSize) {
+                    if (pak::impl::cmp_less_equal(expected_size, std::as_const(container).max_size())) {
+                        container.reserve(expected_size);
+                    }
+                } else {
+                    using ContainerSize = std::ranges::range_size_t<Container &>;
+
+                    static constexpr bool MightExceedSizeBounds = pak::impl::cmp_greater(
+                        std::numeric_limits<decltype(expected_size)>::max(),
+                        std::numeric_limits<ContainerSize>::max()
+                    );
+
+                    if constexpr (MightExceedSizeBounds) {
+                        if (pak::impl::cmp_less_equal(
+                            expected_size,
+                            std::numeric_limits<ContainerSize>::max()
+                        )) {
+                            container.reserve(static_cast<ContainerSize>(expected_size));
+                        }
+                    } else {
+                        container.reserve(static_cast<ContainerSize>(expected_size));
+                    }
+                }
+            }
 
             if constexpr (HasMaxSize) {
                 for (auto _ : std::views::indices(std::as_const(container).max_size())) {
