@@ -12,7 +12,10 @@ constexpr auto test_u8string() -> void {
         {u8"Hello world!", pak::bytes{0x0C, 0x00, u8"Hello world!"}},
 
         /* The 'ö' character is encoded with two code units, making the length 5. */
-        {u8"Köln", pak::bytes{0x05, 0x00, u8"Köln"}}
+        {u8"Köln", pak::bytes{0x05, 0x00, u8"Köln"}},
+
+        /* Illegal sequences will make it through. */
+        {u8"\xFF", pak::bytes{0x01, 0x00, 0xFF}}
     }).with_info({
         .static_size = std::nullopt
     });
@@ -55,7 +58,10 @@ constexpr auto test_u8string_big_endian() -> void {
         {u8"Hello world!", pak::bytes{0x0C, 0x00, u8"Hello world!"}},
 
         /* The 'ö' character is encoded with two code units, making the length 5. */
-        {u8"Köln", pak::bytes{0x05, 0x00, u8"Köln"}}
+        {u8"Köln", pak::bytes{0x05, 0x00, u8"Köln"}},
+
+        /* Illegal sequences will make it through. */
+        {u8"\xFF", pak::bytes{0x01, 0x00, 0xFF}}
     }).with_info({
         .static_size = std::nullopt
     });
@@ -109,7 +115,10 @@ constexpr auto test_u16string() -> void {
             u8"l", 0x00,
             u8"d", 0x00,
             u8"!", 0x00
-        }}
+        }},
+
+        /* Illegal sequences will make it through. */
+        {{0xD800}, pak::bytes{0x01, 0x00, 0x00, 0xD8}}
     }).with_info({
         .static_size = std::nullopt
     });
@@ -164,7 +173,10 @@ constexpr auto test_u16string_big_endian() -> void {
             0x00, u8"l",
             0x00, u8"d",
             0x00, u8"!"
-        }}
+        }},
+
+        /* Illegal sequences will make it through. */
+        {{0xD800}, pak::bytes{0x01, 0x00, 0xD8, 0x00}}
     }).with_info({
         .static_size = std::nullopt
     });
@@ -218,7 +230,10 @@ constexpr auto test_u32string() -> void {
             u8"l", 0x00, 0x00, 0x00,
             u8"d", 0x00, 0x00, 0x00,
             u8"!", 0x00, 0x00, 0x00
-        }}
+        }},
+
+        /* Illegal sequences will make it through. */
+        {{0xD800}, pak::bytes{0x01, 0x00, 0x00, 0xD8, 0x00, 0x00}}
     }).with_info({
         .static_size = std::nullopt
     });
@@ -273,7 +288,10 @@ constexpr auto test_u32string_big_endian() -> void {
             0x00, 0x00, 0x00, u8"l",
             0x00, 0x00, 0x00, u8"d",
             0x00, 0x00, 0x00, u8"!"
-        }}
+        }},
+
+        /* Illegal sequences will make it through. */
+        {{0xD800}, pak::bytes{0x01, 0x00, 0x00, 0x00, 0xD8, 0x00}}
     }).with_info({
         .static_size = std::nullopt
     });

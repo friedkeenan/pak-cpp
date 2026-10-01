@@ -8,11 +8,9 @@ import :expected;
 namespace pak {
 
     export template<typename T, typename CharT>
-    concept string_sanitizier_for = (
-        std::invocable<const T &, std::basic_string<CharT> &>
-
-        and requires(const T &sanitizer, std::basic_string<CharT> &str) {
-            { std::invoke(sanitizer, str) } -> impl::void_expected;
+    concept string_validator_for = (
+        requires(const T &validator, const std::basic_string<CharT> &str) {
+            { std::invoke(validator, str) } -> impl::void_expected;
         }
 
         and std::copyable<T>
@@ -220,7 +218,7 @@ namespace pak {
 
             or std::same_as<CharT, char32_t>
         )
-        static constexpr auto operator ()(std::basic_string<CharT> &str) -> pak::expected<void> {
+        static constexpr auto operator ()(std::basic_string<CharT> &str) -> void {
             std::size_t begin_index = 0;
 
             while (true) {
@@ -231,7 +229,7 @@ namespace pak {
                 );
 
                 if (result.has_value()) {
-                    return {};
+                    return;
                 }
 
                 const auto invalid_index = begin_index + result.error_unchecked()

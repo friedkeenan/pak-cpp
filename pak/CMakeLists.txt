@@ -48,6 +48,7 @@ target_sources(pak
         types/floating.cpp
         types/prefixed_array.cpp
         types/prefixed_optional.cpp
+        types/prefixed_string.cpp
         types/types.cpp
         types/unbounded_array.cpp
         types/unbounded_optional.cpp

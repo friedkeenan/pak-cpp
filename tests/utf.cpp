@@ -492,37 +492,19 @@ constexpr auto test_validate_utf8_invalid_bytes() -> void {
 }
 
 constexpr auto replaced(std::u32string str) -> std::u32string {
-    static_assert(std::same_as<
-        decltype(pak::replace_invalid_utf(str)),
-
-        pak::expected<void>
-    >);
-
-    (void) pak::replace_invalid_utf(str);
+    pak::replace_invalid_utf(str);
 
     return str;
 }
 
 constexpr auto replaced(std::u16string str) -> std::u16string {
-    static_assert(std::same_as<
-        decltype(pak::replace_invalid_utf(str)),
-
-        pak::expected<void>
-    >);
-
-    (void) pak::replace_invalid_utf(str);
+    pak::replace_invalid_utf(str);
 
     return str;
 }
 
 constexpr auto replaced(std::u8string str) -> std::u8string {
-    static_assert(std::same_as<
-        decltype(pak::replace_invalid_utf(str)),
-
-        pak::expected<void>
-    >);
-
-    (void) pak::replace_invalid_utf(str);
+    pak::replace_invalid_utf(str);
 
     return str;
 }
