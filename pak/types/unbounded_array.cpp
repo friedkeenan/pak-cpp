@@ -25,6 +25,10 @@ namespace pak::types {
             _element(element)
         {}
 
+        constexpr auto element(this const unbounded_array &self) -> const Element & {
+            return self._element;
+        }
+
         template<pak::reader R>
         constexpr auto unpack_impl(this const unbounded_array &self, R &reader) -> auto {
             static constexpr bool HasMaxSize = requires(const Container &c) {

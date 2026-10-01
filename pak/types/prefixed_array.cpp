@@ -33,6 +33,14 @@ namespace pak::types {
             _prefix(prefix)
         {}
 
+        constexpr auto element(this const prefixed_array &self) -> const Element & {
+            return self._element;
+        }
+
+        constexpr auto prefix(this const prefixed_array &self) -> const Prefix & {
+            return self._prefix;
+        }
+
         template<pak::reader R>
         constexpr auto unpack_impl(this const prefixed_array &self, R &reader) -> auto {
             static constexpr bool MaybeNegativeSize = is_signed_type(^^typename Prefix::value_type);

@@ -19,6 +19,10 @@ namespace pak::types {
             _element(element)
         {}
 
+        constexpr auto element(this const fixed_size_array &self) -> const Element & {
+            return self._element;
+        }
+
         constexpr auto static_size_impl(this const fixed_size_array &self) -> std::size_t
             requires (
                 pak::static_sized_data_type<Element>

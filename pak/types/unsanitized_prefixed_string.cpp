@@ -103,6 +103,10 @@ namespace pak::unsanitized {
                 )
             {}
 
+            constexpr auto prefix(this const prefixed_string &self) -> const Prefix & {
+                return self._array.prefix();
+            }
+
             template<pak::reader R>
             constexpr auto unpack_impl(this const prefixed_string &self, R &reader) -> auto {
                 return self._array.unpack(reader);

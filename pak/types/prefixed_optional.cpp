@@ -23,6 +23,14 @@ namespace pak {
                 _prefix(prefix)
             {}
 
+            constexpr auto underlying(this const prefixed_optional &self) -> const Underlying & {
+                return self._underlying;
+            }
+
+            constexpr auto prefix(this const prefixed_optional &self) -> const Prefix & {
+                return self._prefix;
+            }
+
             template<pak::reader R>
             constexpr auto unpack_impl(this const prefixed_optional &self, R &reader) -> auto {
                 using Result = [:

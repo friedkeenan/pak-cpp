@@ -19,6 +19,10 @@ namespace pak {
                 _underlying(underlying)
             {}
 
+            constexpr auto underlying(this const unbounded_optional &self) -> const Underlying & {
+                return self._underlying;
+            }
+
             template<pak::reader R>
             constexpr auto unpack_impl(this const unbounded_optional &self, R &reader) -> auto {
                 using Result = [:
