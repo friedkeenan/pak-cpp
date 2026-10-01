@@ -211,4 +211,66 @@ namespace pak {
 
     export constexpr inline auto validate_utf = pak::validate_utf_t{};
 
+    export struct replace_invalid_utf_t {
+        template<typename CharT>
+        requires (
+            std::same_as<CharT, char8_t>
+
+            or std::same_as<CharT, char16_t>
+
+            or std::same_as<CharT, char32_t>
+        )
+        static constexpr auto operator ()(std::basic_string<CharT> &str) -> pak::expected<void> {
+            std::size_t begin_index = 0;
+
+            while (true) {
+                const auto result = pak::validate_utf(
+                    std::basic_string_view<CharT>(
+                        str.begin() + begin_index, str.end()
+                    )
+                );
+
+                if (result.has_value()) {
+                    return {};
+                }
+
+                const auto invalid_index = begin_index + result.error_unchecked()
+                    .get_unchecked(pak::index<0>)
+                    .position;
+
+                /*
+                    The replacement character can simply replace
+                    a single code unit for both UTF-16 and UTF-32,
+                    but for UTF-8 there needs to be space made.
+                */
+                if constexpr (std::same_as<CharT, char8_t>) {
+                    static constexpr auto EncodedReplacement = std::array{
+                        char8_t{0xEF},
+                        char8_t{0xBF},
+                        char8_t{0xBD}
+                    };
+
+                    str[invalid_index] = EncodedReplacement.front();
+
+                    str.insert_range(
+                        str.begin() + invalid_index + 1,
+
+                        std::ranges::subrange(
+                            EncodedReplacement.begin() + 1,
+                            EncodedReplacement.end()
+                        )
+                    );
+
+                    begin_index = invalid_index + EncodedReplacement.size();
+                } else {
+                    str[invalid_index] = CharT{0xFFFD};
+
+                    begin_index = invalid_index + 1;
+                }
+            }
+        }
+    };
+
+    export constexpr inline auto replace_invalid_utf = pak::replace_invalid_utf_t{};
+
 }
