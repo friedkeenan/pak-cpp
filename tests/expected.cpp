@@ -1421,6 +1421,18 @@ constexpr auto test_transform_to_immovable() -> void {
 }
 
 [[=pak::test]]
+constexpr auto test_transform_infallible() -> void {
+    const pak::expected<int> result = 42;
+
+    const auto transformed = result.transform([](auto value) {
+        return value + 1;
+    });
+
+    pak::expect(transformed.has_value());
+    pak::expect(*transformed == 43);
+}
+
+[[=pak::test]]
 constexpr auto test_transform_to_void() -> void {
     pak::expected<int, char> result = 42;
 
@@ -1486,6 +1498,17 @@ constexpr auto test_transform_to_void() -> void {
     pak::expect(result.transform(f).error_or('b').try_get(pak::index<0>) == 'a');
     pak::expect(result.transform(f).error_or('b').try_get(pak::index<0>) == 'a');
     pak::expect(result.transform(f).error_or('b').try_get(pak::index<0>) == 'a');
+}
+
+[[=pak::test]]
+constexpr auto test_transform_infallible_to_void() -> void {
+    const pak::expected<int> result = 42;
+
+    const auto transformed = result.transform([](auto) {
+        /* ... */
+    });
+
+    pak::expect(transformed.has_value());
 }
 
 [[=pak::test]]
@@ -1632,6 +1655,18 @@ constexpr auto test_transform_void_to_immovable() -> void {
 }
 
 [[=pak::test]]
+constexpr auto test_transform_void_infallible() -> void {
+    const pak::expected<void> result;
+
+    const auto transformed = result.transform([]() {
+        return 42;
+    });
+
+    pak::expect(transformed.has_value());
+    pak::expect(*transformed == 42);
+}
+
+[[=pak::test]]
 constexpr auto test_transform_void_to_void() -> void {
     pak::expected<void, char> result;
 
@@ -1683,6 +1718,17 @@ constexpr auto test_transform_void_to_void() -> void {
     pak::expect(result.transform(f).error_or('b').try_get(pak::index<0>) == 'a');
     pak::expect(result.transform(f).error_or('b').try_get(pak::index<0>) == 'a');
     pak::expect(result.transform(f).error_or('b').try_get(pak::index<0>) == 'a');
+}
+
+[[=pak::test]]
+constexpr auto test_transform_void_infallible_to_void() -> void {
+    const pak::expected<void> result;
+
+    const auto transformed = result.transform([]() {
+        /* ... */
+    });
+
+    pak::expect(transformed.has_value());
 }
 
 [[=pak::test]]

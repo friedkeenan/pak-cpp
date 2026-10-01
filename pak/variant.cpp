@@ -1509,6 +1509,35 @@ namespace pak {
             variant(std::in_place_index<0>, std::move(ilist), std::forward<Args>(args)...)
         {}
 
+        template<typename F, typename... Args>
+        requires (
+            requires {
+                T(std::invoke(std::declval<F>(), std::declval<Args>()...));
+            }
+
+            and (
+                not std::is_lvalue_reference_v<T>
+
+                or impl::variant_constructible_from<
+                    T, std::invoke_result_t<F, Args...>
+                >
+            )
+        )
+        constexpr variant(impl::in_place_invoke_t, std::in_place_index_t<0>, F &&f, Args &&... args)
+        :
+            _value([&]() {
+                if constexpr (std::is_lvalue_reference_v<T>) {
+                    auto &reference = T(
+                        std::invoke(std::forward<F>(f), std::forward<Args>(args)...)
+                    );
+
+                    return std::addressof(reference);
+                } else {
+                    return std::invoke(std::forward<F>(f), std::forward<Args>(args)...);
+                }
+            }())
+        {}
+
         template<std::convertible_to<T> Other>
         requires (
             impl::variant_constructible_from<T, Other>
