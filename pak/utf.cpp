@@ -36,7 +36,7 @@ namespace pak {
             char8_t first = 0x80;
             char8_t last  = 0xBF;
 
-            constexpr auto check(this utf8_continuation_range &self, const char8_t code_unit) -> bool {
+            constexpr auto check_and_advance(this utf8_continuation_range &self, const char8_t code_unit) -> bool {
                 const bool valid = (
                     code_unit >= self.first
 
@@ -193,7 +193,7 @@ namespace pak {
                 }
 
                 for (const auto trailing_index : std::views::indices(info.remaining_units)) {
-                    if (not info.range.check(str[i + 1 + trailing_index])) {
+                    if (not info.range.check_and_advance(str[i + 1 + trailing_index])) {
                         return std::unexpected(error::invalid_utf_sequence{
                             .position = i
                         });
@@ -248,8 +248,8 @@ namespace pak {
                         char8_t{0xBD}
                     };
 
+                    /* Assign the first code unit, insert the rest. */
                     str[invalid_index] = EncodedReplacement.front();
-
                     str.insert_range(
                         str.begin() + invalid_index + 1,
 
