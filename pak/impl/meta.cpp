@@ -167,6 +167,10 @@ namespace pak::impl {
         ));
     }
 
+    consteval auto max_value_width(std::meta::info type) -> int {
+        return pak::impl::bit_width_of(type) - is_signed_type(type);
+    }
+
     template<std::meta::info T, auto... Args>
     requires (requires {
         typename[: T :](Args...);

@@ -18,10 +18,6 @@ namespace pak {
 
         namespace impl {
 
-            consteval auto max_value_width(std::meta::info type) -> int {
-                return pak::impl::bit_width_of(type) - is_signed_type(type);
-            }
-
             /*
                 Shifting an integer by an
                 amount greater than or equal
@@ -118,7 +114,7 @@ namespace pak {
                     return false;
                 }
 
-                return self.max_value_width() <= impl::max_value_width(type);
+                return self.max_value_width() <= pak::impl::max_value_width(type);
             }
 
             consteval auto has_exact_value_range_of(this const integer_serialize_info &self, std::meta::info type) -> bool {
@@ -128,12 +124,14 @@ namespace pak {
                     return false;
                 }
 
-                return self.max_value_width() == impl::max_value_width(type);
+                return self.max_value_width() == pak::impl::max_value_width(type);
             }
 
             consteval auto can_serialize_into(this const integer_serialize_info &self, std::meta::info type) -> bool {
                 return (
                     pak::impl::is_integer_type(type)
+
+                    and self.bit_width > 0
 
                     and self.bit_width % 8 == 0
 
@@ -179,7 +177,7 @@ namespace pak {
                 } else {
                     static constexpr auto MaxValue = static_cast<T>(
                         std::numeric_limits<T>::max() >> (
-                            impl::max_value_width(^^T) - SerializeInfo.max_value_width()
+                            pak::impl::max_value_width(^^T) - SerializeInfo.max_value_width()
                         )
                     );
 

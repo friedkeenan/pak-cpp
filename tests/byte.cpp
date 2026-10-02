@@ -1,3 +1,5 @@
+#include <climits>
+
 import pak.test;
 
 [[=pak::test]]
@@ -85,12 +87,16 @@ constexpr auto test_xor_assign() -> void {
     pak::expect(value == pak::byte{0b00001001});
 }
 
+#if CHAR_BIT == 8
+
 [[=pak::test]]
 constexpr auto test_complement() -> void {
     pak::expect(
         (~pak::byte{0b10101010}) == pak::byte{0b01010101}
     );
 }
+
+#endif
 
 int main() {
     pak::test_all();

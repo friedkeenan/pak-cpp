@@ -6,8 +6,8 @@ import :io.writer;
 import :types.array_common;
 import :types.core;
 
-import :impl.meta;
 import :impl.compare;
+import :impl.meta;
 
 namespace pak::types {
 

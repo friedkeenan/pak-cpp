@@ -7,8 +7,8 @@ import :io.reader;
 import :io.writer;
 import :types.core;
 
-import :impl.meta;
 import :impl.compare;
+import :impl.meta;
 
 namespace pak {
 
