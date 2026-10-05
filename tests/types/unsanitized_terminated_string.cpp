@@ -244,7 +244,6 @@ constexpr auto test_specify_terminator() -> void {
     pak::expect(*unpack_result == u8"Second!");
 
     pak::expect(not reader.is_at_end());
-
 }
 
 int main() {

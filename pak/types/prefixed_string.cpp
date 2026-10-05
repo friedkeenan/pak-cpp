@@ -123,7 +123,7 @@ namespace pak {
             */
             template<pak::string_validator_for<typename value_type::value_type> NewValidator>
             consteval auto with_validator(this const prefixed_string &self, NewValidator new_validator) -> auto {
-                return types::prefixed_string<
+                return prefixed_string<
                     CodeUnitWidth,
                     Endian,
                     Prefix,
