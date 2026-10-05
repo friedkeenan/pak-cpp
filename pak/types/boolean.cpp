@@ -43,43 +43,41 @@ namespace pak {
 
         export template<pak::data_type Underlying>
         requires (std::same_as<typename Underlying::value_type, bool>)
-        struct negated : pak::data_type_interface<negated<Underlying>> {
+        struct logical_not : pak::data_type_interface<logical_not<Underlying>> {
             using value_type = bool;
 
             [[no_unique_address]] Underlying _underlying;
 
-            consteval explicit negated(const Underlying &underlying)
+            consteval explicit logical_not(const Underlying &underlying)
             :
                 _underlying(underlying)
             {}
 
-            constexpr auto underlying(this const negated &self) -> const Underlying & {
+            constexpr auto underlying(this const logical_not &self) -> const Underlying & {
                 return self._underlying;
             }
 
-            constexpr auto static_size_impl(this const negated &self) -> std::size_t
+            constexpr auto static_size_impl(this const logical_not &self) -> std::size_t
                 requires (pak::static_sized_data_type<Underlying>)
             {
                 return self._underlying.static_size();
             }
 
             template<pak::reader R>
-            constexpr auto unpack_impl(this const negated &self, R &reader) -> auto {
+            constexpr auto unpack_impl(this const logical_not &self, R &reader) -> auto {
                 return self._underlying.unpack(reader)
-                    .transform([](const bool value) {
-                        return not value;
-                    });
+                    .transform(std::logical_not{});
             }
 
             template<pak::writer W>
-            constexpr auto pack_impl(this const negated &self, W &writer, const bool value) -> auto {
+            constexpr auto pack_impl(this const logical_not &self, W &writer, const bool value) -> auto {
                 return self._underlying.pack(writer, not value);
             }
         };
 
     }
 
-    export consteval auto negated(const pak::proto_type underlying) -> pak::proto_type {
+    export consteval auto logical_not(const pak::proto_type underlying) -> pak::proto_type {
         if (underlying.value_type() != ^^bool) {
             pak::const_error(
                 "Provided data type does not have a boolean value type",
@@ -88,7 +86,7 @@ namespace pak {
             );
         }
 
-        return pak::proto_type::construct(^^types::negated, {
+        return pak::proto_type::construct(^^types::logical_not, {
             underlying.constant()
         });
     }

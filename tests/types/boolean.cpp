@@ -21,13 +21,13 @@ constexpr auto test_boolean() -> void {
 }
 
 [[=pak::test]]
-constexpr auto test_negated() -> void {
-    static constexpr auto Negated = [:
-        pak::negated(pak::boolean)
+constexpr auto test_logical_not() -> void {
+    static constexpr auto LogicalNot = [:
+        pak::logical_not(pak::boolean)
             .constant()
     :];
 
-    pak::test_data_type(Negated, {
+    pak::test_data_type(LogicalNot, {
         {false, pak::bytes{0x01}},
         {true,  pak::bytes{0x00}}
     }).with_info({
@@ -39,7 +39,7 @@ constexpr auto test_negated() -> void {
 
     auto reader = non_zero_bytes.reader();
 
-    const auto unpack_result = Negated.unpack(reader);
+    const auto unpack_result = LogicalNot.unpack(reader);
 
     pak::expect(unpack_result.has_value());
     pak::expect(*unpack_result == false);
