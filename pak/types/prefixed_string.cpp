@@ -18,14 +18,14 @@ namespace pak {
             typename Validator = pak::validate_utf_t
         >
         requires (
-            unsanitized::types::impl::is_valid_code_unit_width(CodeUnitWidth)
+            pak::impl::is_valid_code_unit_width(CodeUnitWidth)
 
             and (Endian == std::endian::little or Endian == std::endian::big)
 
             and pak::impl::is_integer_type(^^typename Prefix::value_type)
 
             and pak::string_validator_for<Validator, typename[:
-                unsanitized::types::impl::code_unit_for(CodeUnitWidth)
+                pak::impl::code_unit_for(CodeUnitWidth)
             :]>
         )
         struct prefixed_string : pak::data_type_interface<
@@ -149,7 +149,7 @@ namespace pak {
                 );
             }
 
-            if (not unsanitized::types::impl::is_valid_code_unit_width(bit_width)) {
+            if (not pak::impl::is_valid_code_unit_width(bit_width)) {
                 pak::const_error(
                     "Provided code unit width is unsuitable for a string",
 

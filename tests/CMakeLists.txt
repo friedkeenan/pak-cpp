@@ -18,6 +18,7 @@ pak_test(types/proto_type)
 pak_test(types/unbounded_array)
 pak_test(types/unbounded_optional)
 pak_test(types/unsanitized_prefixed_string)
+pak_test(types/unsanitized_terminated_string)
 
 pak_test(utf)
 

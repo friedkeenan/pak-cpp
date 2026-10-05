@@ -14,3 +14,4 @@ export import :types.prefixed_string;
 export import :types.unbounded_array;
 export import :types.unbounded_optional;
 export import :types.unsanitized_prefixed_string;
+export import :types.unsanitized_terminated_string;
