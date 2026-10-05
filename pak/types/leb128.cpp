@@ -417,7 +417,7 @@ namespace pak {
                         byte |= ContinueMask;
 
                         /*
-                            For integer types witha
+                            For integer types with a
                             width of 7 or less, we are
                             unable to shift them by
                             7 without invoking UB.
