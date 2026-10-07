@@ -307,6 +307,8 @@ namespace pak {
                 }
             ));
         }
+
+        constexpr auto operator ==(const proto_type &) const -> bool = default;
     };
 
     export template<typename Derived>
@@ -423,6 +425,21 @@ namespace pak {
             requires (pak::data_type<Derived>)
         {
             return types::unbounded_array(self);
+        }
+
+        /* Data types are compared via template-argument-equivalence. */
+        friend consteval auto operator ==(const Derived &lhs, const Derived &rhs) -> bool {
+            return std::meta::reflect_constant(lhs) == std::meta::reflect_constant(rhs);
+        }
+
+        friend consteval auto operator ==(const Derived &, const pak::data_type auto &) -> bool {
+            /* Data types of different types can never be equal. */
+
+            return false;
+        }
+
+        friend consteval auto operator ==(const Derived &lhs, const pak::proto_type rhs) -> bool {
+            return std::meta::reflect_constant(lhs) == rhs.constant();
         }
     };
 

@@ -213,6 +213,21 @@ consteval auto test_with_container_unbounded_array() -> void {
     ));
 }
 
+[[=pak::test.exclude_runtime()]]
+consteval auto test_equality() -> void {
+    pak::expect(pak::uint8 == pak::uint8);
+    pak::expect(pak::uint8 == pak::proto_type(pak::uint8));
+
+    pak::expect(pak::uint8 != pak::uint16);
+    pak::expect(pak::uint8 != pak::uint8[]);
+    pak::expect(pak::uint8 != pak::proto_type(pak::uint16));
+
+    pak::expect(pak::uint8[] != pak::uint16[]);
+
+    pak::expect(pak::proto_type(pak::uint8) == pak::proto_type(pak::uint8));
+    pak::expect(pak::proto_type(pak::uint8) != pak::proto_type(pak::uint16));
+}
+
 int main() {
     pak::test_all();
 }
