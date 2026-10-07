@@ -197,6 +197,45 @@ consteval auto test_static_size() -> void {
 }
 
 [[=pak::test]]
+constexpr auto test_unpack() -> void {
+    const auto bytes = pak::bytes{
+        0x2A,
+        0x9A, 0x02
+    };
+
+    auto reader = bytes.reader();
+
+    const auto unpacked_result = pak::packet<basic_packet>::unpack(reader);
+
+    pak::expect(unpacked_result.has_value());
+
+    pak::expect(*unpacked_result == pak::packet<basic_packet>({
+        .field_one = 42,
+        .field_two = 666
+    }));
+}
+
+struct fallible_packet {
+    pak::field fallible = pak::uleb128(^^int, 7);
+};
+
+[[=pak::test]]
+constexpr auto test_unpack_failure() -> void {
+    const auto invalid_bytes = pak::bytes{
+        /* A 7-bit ULEB128 cannot exceed one byte. */
+        0x80, 0x00
+    };
+
+    auto reader = invalid_bytes.reader();
+
+    pak::expect_error(pak::packet<fallible_packet>::unpack(reader))
+        .is(pak::error::exceeded_integer_range{
+            .bit_width = 7,
+            .is_signed = false
+        });
+}
+
+[[=pak::test]]
 constexpr auto test_pack() -> void {
     const auto packet = pak::packet<basic_packet>({
         .field_one = 42,
@@ -212,21 +251,16 @@ constexpr auto test_pack() -> void {
 
     pak::expect(packed_bytes == pak::bytes{
         0x2A,
-
         0x9A, 0x02
     });
 }
 
 [[=pak::test]]
 constexpr auto test_pack_failure() -> void {
-    struct fallible_packet {
-        pak::field fallible = pak::uleb128(^^int, 8);
-    };
-
     const auto packet = pak::packet<fallible_packet>({
         /*
             A negative number can fit in the value
-            type, but cannot be packed to an ULEB128.
+            type, but cannot be packed to a ULEB128.
         */
         .fallible = -1
     });
@@ -235,7 +269,7 @@ constexpr auto test_pack_failure() -> void {
 
     pak::expect_error(packet.pack(writer))
         .is(pak::error::exceeded_integer_range{
-            .bit_width = 8,
+            .bit_width = 7,
             .is_signed = false
         });
 }
@@ -253,7 +287,6 @@ constexpr auto test_pack_to_vector() -> void {
 
     pak::expect(*packed_result == pak::bytes{
         0x2A,
-
         0x9A, 0x02
     });
 }
@@ -271,7 +304,6 @@ constexpr auto test_pack_to_array() -> void {
 
     pak::expect(*packed_result == pak::bytes{
         0x2A,
-
         0x9A, 0x02
     });
 }

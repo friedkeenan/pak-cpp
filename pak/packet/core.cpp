@@ -152,7 +152,7 @@ namespace pak {
     export template<typename Definition>
     requires (pak::is_packet_definition(^^Definition))
     struct packet : impl::packet_aggregate<Definition> {
-        using definition_type = Definition;
+        using definition = Definition;
 
         static constexpr auto _data_types = std::define_static_array(
             pak::fields_of(^^Definition)
@@ -184,6 +184,55 @@ namespace pak {
             }
 
             return size;
+        }
+
+        /*
+            NOTE: We use a recursive unpacking implementation
+            because it's the most straightforward one.
+
+            TODO: In the event that a "try" operator
+            gets standardized, such as by P2561, then
+            we should likely use that instead.
+
+            In the meantime, if the recursive implementation
+            is found to be unsuitable, then we could come
+            up with an 'uninitialized_tuple' or the like
+            which we could then iterate over.
+        */
+        template<pak::reader R>
+        static constexpr auto _unpack(R &reader, auto &&...progress) -> auto {
+            using Result = [:
+                pak::expected_rebinder(^^pak::expected<packet>)
+                    .with_added_errors_from(
+                        _data_types
+                            | std::views::transform([](auto type) {
+                                return type.unpack_result(^^R);
+                            })
+                    )
+                    .build()
+            :];
+
+            if constexpr (sizeof...(progress) == _data_types.size()) {
+                return Result(packet({
+                    std::forward<decltype(progress)>(progress)...
+                }));
+            } else {
+                auto field_result = [: _data_types[sizeof...(progress)].constant() :].unpack(reader);
+                if (field_result.has_error()) {
+                    return Result(pak::subsume_error, std::move(field_result));
+                }
+
+                return _unpack(
+                    reader,
+                    std::forward<decltype(progress)>(progress)...,
+                    *std::move(field_result)
+                );
+            }
+        }
+
+        template<pak::reader R>
+        static constexpr auto unpack(R &reader) -> auto {
+            return _unpack(reader);
         }
 
         template<pak::writer W>
@@ -234,9 +283,9 @@ namespace pak {
 
         friend constexpr auto operator ==(const packet &lhs, const packet &rhs) -> bool
             requires (
-                std::ranges::all_of(_data_types, [](auto type) {
+                std::ranges::all_of(_members, [](auto member) {
                     return impl::satisfies(^^std::equality_comparable, {
-                        type.value_type()
+                        type_of(member)
                     });
                 })
             )
