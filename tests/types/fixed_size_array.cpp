@@ -54,6 +54,40 @@ constexpr inline auto test_uint24_array() -> void {
 }
 
 [[=pak::test]]
+constexpr auto test_zero_size() -> void {
+    static constexpr auto Array = [:
+        pak::uint8[0].constant()
+    :];
+
+    pak::test_data_type(Array, {
+        {{}, pak::bytes{}}
+    }).with_info({
+        .static_size = 0
+    });
+}
+
+[[=pak::test]]
+constexpr auto test_unpack_error() -> void {
+    static constexpr auto Array = [:
+        pak::uleb128(^^int, 7)[2].constant()
+    :];
+
+    const auto invalid_bytes = pak::bytes{
+        /* A 7-bit ULEB128 cannot exceed one byte. */
+        0x80, 0x00,
+        0x00
+    };
+
+    auto reader = invalid_bytes.reader();
+
+    pak::expect_error(Array.unpack(reader))
+        .is(pak::error::exceeded_integer_range{
+            .bit_width = 7,
+            .is_signed = false
+        });
+}
+
+[[=pak::test]]
 constexpr auto test_multidimensional_array() -> void {
     static constexpr auto Array = [:
         pak::uint8[2][4].constant()

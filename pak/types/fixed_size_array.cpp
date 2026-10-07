@@ -37,59 +37,54 @@ namespace pak::types {
             }
         }
 
+        /*
+            NOTE: We dispatch to a recursive unpacking
+            implementation, in part to lessen the amount
+            of moves that we perform during upacking,
+            but mainly because it's just the most
+            straightforward and easiest to get right.
+
+            TODO: If a "try" operator ever gets
+            standardized, such as is proposed by
+            P2561, then we should likely use that.
+
+            In the meantime, if the recursive
+            implementation is found to not be
+            a suitable one, then an implementation
+            based on 'std::inplace_vector' is
+            possible, but I do not yet have an
+            implementation which supports non-trivial
+            types during constant evaluation.
+        */
         template<pak::reader R>
-        constexpr auto unpack_impl(this const fixed_size_array &self, R &reader) -> auto {
+        constexpr auto _unpack_impl(this const fixed_size_array &self, R &reader, auto &&... progress) -> auto {
             using Result = [:
                 Element::rebind_unpack_result(^^R)
                     .with_value(^^value_type)
                     .build()
             :];
 
-            /*
-                TODO: In the event that a 'try'
-                operator ever gets standardized,
-                such as is proposed by P2561,
-                then see about using that here.
-            */
-
-            if constexpr (Size <= 0) {
-                /* Zero-sized C arrays are disallowed, so they need special handling. */
-
-                return Result();
+            if constexpr (sizeof...(progress) == Size) {
+                return Result(value_type{
+                    std::forward<decltype(progress)>(progress)...
+                });
             } else {
-                union UninitArray {
-                    [: Element::unpack_result(^^R) :] elem_results[Size];
-
-                    constexpr UninitArray() {}
-
-                    constexpr ~UninitArray() {
-                        for (auto &result : this->elem_results) {
-                            std::destroy_at(std::addressof(result));
-                        }
-                    }
-                };
-
-                UninitArray array;
-
-                for (auto &result : array.elem_results) {
-                    /*
-                        NOTE: By performing an in-place
-                        'new' of the result, we are able
-                        to avoid one move of the element.
-                    */
-                    new (std::addressof(result)) auto(self._element.unpack(reader));
-
-                    if (result.has_error()) {
-                        return Result(pak::subsume_error, std::move(result));
-                    }
+                auto elem_result = self._element.unpack(reader);
+                if (elem_result.has_error()) {
+                    return Result(pak::subsume_error, std::move(elem_result));
                 }
 
-                static constexpr auto [...Indices] = std::make_index_sequence<Size>{};
-
-                return Result(std::array{
-                    *std::move(array.elem_results[Indices])...
-                });
+                return self._unpack_impl(
+                    reader,
+                    std::forward<decltype(progress)>(progress)...,
+                    *std::move(elem_result)
+                );
             }
+        }
+
+        template<pak::reader R>
+        constexpr auto unpack_impl(this const fixed_size_array &self, R &reader) -> auto {
+            return self._unpack_impl(reader);
         }
 
         template<pak::writer W>
