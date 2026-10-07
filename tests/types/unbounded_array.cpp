@@ -2,9 +2,7 @@ import pak.test;
 
 [[=pak::test]]
 constexpr auto test_uint8_array() -> void {
-    static constexpr auto Array = [:
-        pak::uint8[].constant()
-    :];
+    static constexpr auto Array = pak::uint8[];
 
     pak::test_data_type(Array, {
         {{0, 1, 2}, pak::bytes{0x00, 0x01, 0x02}},
@@ -80,9 +78,7 @@ constexpr auto test_exceeded_max_size_error() -> void {
 
 [[=pak::test]]
 constexpr auto test_incomplete_element_error() -> void {
-    static constexpr auto Array = [:
-        pak::uint16[].constant()
-    :];
+    static constexpr auto Array = pak::uint16[];
 
     const auto bytes = pak::bytes{
         0x01, 0x00,

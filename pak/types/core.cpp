@@ -419,12 +419,10 @@ namespace pak {
         }
 
         /* The index operator overload for unbounded arrays. */
-        consteval auto operator [](this const Derived &self) -> pak::proto_type
+        consteval auto operator [](this const Derived &self) -> auto
             requires (pak::data_type<Derived>)
         {
-            return pak::proto_type::construct(^^types::unbounded_array, {
-                std::meta::reflect_constant(self)
-            });
+            return types::unbounded_array(self);
         }
     };
 
