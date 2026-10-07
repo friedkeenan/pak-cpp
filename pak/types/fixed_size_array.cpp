@@ -45,58 +45,50 @@ namespace pak::types {
                     .build()
             :];
 
+            /*
+                TODO: In the event that a 'try'
+                operator ever gets standardized,
+                such as is proposed by P2561,
+                then see about using that here.
+            */
+
             if constexpr (Size <= 0) {
                 /* Zero-sized C arrays are disallowed, so they need special handling. */
 
                 return Result();
             } else {
                 union UninitArray {
-                    Element::value_type elements[Size];
+                    [: Element::unpack_result(^^R) :] elem_results[Size];
 
                     constexpr UninitArray() {}
 
                     constexpr ~UninitArray() {
-                        for (auto &elem : this->elements) {
-                            std::destroy_at(std::addressof(elem));
+                        for (auto &result : this->elem_results) {
+                            std::destroy_at(std::addressof(result));
                         }
                     }
                 };
 
                 UninitArray array;
 
-                for (auto &elem : array.elements) {
-                    auto elem_result = self._element.unpack(reader);
+                for (auto &result : array.elem_results) {
+                    /*
+                        NOTE: By performing an in-place
+                        'new' of the result, we are able
+                        to avoid one move of the element.
+                    */
+                    new (std::addressof(result)) auto(self._element.unpack(reader));
 
-                    if (elem_result.has_error()) {
-                        return Result(pak::subsume_error, std::move(elem_result));
+                    if (result.has_error()) {
+                        return Result(pak::subsume_error, std::move(result));
                     }
-
-                    std::construct_at(std::addressof(elem), *std::move(elem_result));
                 }
 
-                /*
-                    NOTE: We move each element twice,
-                    once out of the individual result
-                    when unpacking, and again here
-                    when transforming into a 'std::array'.
+                static constexpr auto [...Indices] = std::make_index_sequence<Size>{};
 
-                    We could eliminate this latter move
-                    by not using the intermediate C array,
-                    but then we would have to utilize
-                    some sort of recursive mechanism
-                    in order to keep the elements as
-                    being uninitialized to start.
-
-                    I prefer this solution over that.
-
-                    TODO: In the event of a "try" operator,
-                    such as is proposed in P2561, then
-                    this could likely be solved better
-                    with that, and this should be removed.
-                */
-                return Result(std::to_array(
-                    std::move(array.elements)
-                ));
+                return Result(std::array{
+                    *std::move(array.elem_results[Indices])...
+                });
             }
         }
 
