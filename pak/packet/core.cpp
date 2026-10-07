@@ -1,0 +1,254 @@
+export module pak:packet.core;
+
+import std;
+
+import :const_error;
+import :expected;
+import :io.iterator_writer;
+import :io.reader;
+import :io.writer;
+import :types.core;
+
+import :impl.meta;
+
+namespace pak {
+
+    export struct field {
+        pak::proto_type _data_type;
+
+        template<std::convertible_to<pak::proto_type> Other>
+        consteval explicit(false) field(Other &&other)
+        :
+            _data_type(std::forward<Other>(other))
+        {}
+
+        consteval auto data_type(this const field self) -> pak::proto_type {
+            return self._data_type;
+        }
+    };
+
+    /*
+        A packet definition must be of the form:
+
+        struct some_packet : some_other_packet... {
+            pak::field field_one = some_data_type;
+            pak::field field_two = other_data_type;
+
+            ...
+        };
+
+        Alternative forms may eventually be allowed.
+    */
+    export consteval auto is_packet_definition(std::meta::info type) -> bool {
+        if (not is_type(type)) {
+            return false;
+        }
+
+        if (not is_class_type(type)) {
+            return false;
+        }
+
+        if (not is_default_constructible_type(type)) {
+            return false;
+        }
+
+        const auto ctx = std::meta::access_context::unchecked();
+
+        for (const auto base : bases_of(type, ctx)) {
+            if (not is_public(base)) {
+                return false;
+            }
+
+            if (not pak::is_packet_definition(type_of(base))) {
+                return false;
+            }
+        }
+
+        for (const auto member : members_of(type, ctx)) {
+            if (not is_public(member)) {
+                return false;
+            }
+
+            if (not is_nonstatic_data_member(member)) {
+                if (is_function(member) and not is_user_declared(member)) {
+                    continue;
+                }
+
+                return false;
+            }
+
+            if (type_of(member) != ^^pak::field) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    export struct packet_field_info {
+        std::string_view name;
+        pak::proto_type  data_type;
+
+        constexpr auto operator ==(const packet_field_info &) const -> bool = default;
+    };
+
+    export consteval auto fields_of(const std::meta::info definition) -> std::vector<pak::packet_field_info> {
+        if (not pak::is_packet_definition(definition)) {
+            pak::const_error(
+                "Provided reflection is not suitable as a packet definition",
+
+                {definition}
+            );
+        }
+
+        auto fields = std::vector<pak::packet_field_info>();
+
+        const auto ctx = std::meta::access_context::unchecked();
+
+        for (const auto base : bases_of(definition, ctx)) {
+            fields.append_range(pak::fields_of(type_of(base)));
+        }
+
+        const auto instance = impl::construct(definition, {});
+
+        for (const auto member : nonstatic_data_members_of(definition, ctx)) {
+            const auto field = extract<pak::field>(
+                impl::access_data_member(instance, member)
+            );
+
+            fields.emplace_back(identifier_of(member), field.data_type());
+        }
+
+        return fields;
+    }
+
+    namespace impl {
+
+        template<typename Definition>
+        requires (pak::is_packet_definition(^^Definition))
+        struct packet_aggregate_factory {
+            struct result;
+
+            consteval {
+                define_aggregate(
+                    ^^result,
+
+                    pak::fields_of(^^Definition)
+                        | std::views::transform([](auto info) {
+                            return data_member_spec(info.data_type.value_type(), {
+                                .name = info.name
+                            });
+                        })
+                );
+            }
+        };
+
+        template<typename Definition>
+        requires (pak::is_packet_definition(^^Definition))
+        using packet_aggregate = impl::packet_aggregate_factory<Definition>::result;
+
+    }
+
+    export template<typename Definition>
+    requires (pak::is_packet_definition(^^Definition))
+    struct packet : impl::packet_aggregate<Definition> {
+        using definition_type = Definition;
+
+        static constexpr auto _data_types = std::define_static_array(
+            pak::fields_of(^^Definition)
+                | std::views::transform([](auto info) {
+                    return info.data_type;
+                })
+        );
+
+        static constexpr auto _members = std::define_static_array(
+            nonstatic_data_members_of(
+                ^^impl::packet_aggregate<Definition>,
+                std::meta::access_context::unchecked()
+            )
+        );
+
+        static consteval auto has_static_size() -> bool {
+            return std::ranges::all_of(_data_types, [](auto type) {
+                return type.has_static_size();
+            });
+        }
+
+        static consteval auto static_size() -> std::size_t
+            requires (has_static_size())
+        {
+            std::size_t size = 0;
+
+            for (const auto type : _data_types) {
+                size += type.static_size();
+            }
+
+            return size;
+        }
+
+        template<pak::writer W>
+        constexpr auto pack(this const packet &self, W &writer) -> auto {
+            using Result = [:
+                pak::expected_rebinder(^^pak::expected<void>)
+                    .with_added_errors_from(
+                        _data_types
+                            | std::views::transform([](auto type) {
+                                return type.pack_result(^^W);
+                            })
+                    )
+                    .build()
+            :];
+
+            template for (constexpr auto [Member, DataType] : std::views::zip(_members, _data_types)) {
+                auto field_result = [: DataType.constant() :].pack(writer, self.[: Member :]);
+
+                if (field_result.has_error()) {
+                    return Result(pak::subsume_error, std::move(field_result));
+                }
+            }
+
+            return Result();
+        }
+
+        constexpr auto pack_to_vector(this const packet &self) -> auto {
+            auto packed_bytes = std::vector<pak::byte>();
+
+            auto writer = pak::iterator_writer(std::back_inserter(packed_bytes));
+
+            return self.pack(writer).transform([&]() {
+                return std::move(packed_bytes);
+            });
+        }
+
+        constexpr auto pack_to_array(this const packet &self) -> auto
+            requires (has_static_size())
+        {
+            std::array<pak::byte, static_size()> packed_bytes;
+
+            auto writer = pak::iterator_writer(packed_bytes.begin());
+
+            return self.pack(writer).transform([&]() {
+                return packed_bytes;
+            });
+        }
+
+        friend constexpr auto operator ==(const packet &lhs, const packet &rhs) -> bool
+            requires (
+                std::ranges::all_of(_data_types, [](auto type) {
+                    return impl::satisfies(^^std::equality_comparable, {
+                        type.value_type()
+                    });
+                })
+            )
+        {
+            template for (constexpr auto Member : _members) {
+                if (lhs.[: Member :] != rhs.[: Member :]) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+    };
+
+}

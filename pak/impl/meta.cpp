@@ -199,4 +199,29 @@ namespace pak::impl {
         ));
     }
 
+    template<std::meta::info Object, std::meta::info Member>
+    requires (requires {
+        [: Object :].[: Member :];
+    })
+    constexpr inline auto access_data_member_helper = [: Object :].[: Member :];
+
+    consteval auto access_data_member(const std::meta::info object, const std::meta::info member) -> std::meta::info {
+        const auto args = std::vector{
+            std::meta::reflect_constant(object),
+            std::meta::reflect_constant(member)
+        };
+
+        if (not can_substitute(^^impl::access_data_member_helper, args)) {
+            pak::const_error(
+                "Unable to access member of object",
+
+                {object, member}
+            );
+        }
+
+        return constant_of(substitute(
+            ^^impl::access_data_member_helper, args
+        ));
+    }
+
 }

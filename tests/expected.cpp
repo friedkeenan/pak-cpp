@@ -2059,10 +2059,15 @@ consteval auto test_expected_rebinder() -> void {
             ^^unsigned char
         })
         .with_added_errors_from(^^pak::expected<void, unsigned int, short>)
+        .with_added_errors_from({
+            ^^pak::expected<void, unsigned long>,
+            ^^pak::expected<void, int>,
+            ^^pak::expected<void, unsigned int, long>
+        })
         .build();
 
     pak::expect(result == ^^pak::expected<
-        short, int, short, unsigned char, unsigned int
+        short, int, short, unsigned char, unsigned int, unsigned long, long
     >);
 }
 

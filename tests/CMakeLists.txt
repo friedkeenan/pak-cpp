@@ -5,6 +5,8 @@ pak_test(expected)
 pak_test(io/iterator_writer)
 pak_test(io/range_reader)
 
+pak_test(packet/core)
+
 pak_test(types/basic_enum)
 pak_test(types/boolean)
 pak_test(types/integer)

@@ -1452,21 +1452,33 @@ namespace pak {
             return std::move(self);
         }
 
-        consteval auto with_added_errors_from(this expected_rebinder &&self, std::meta::info expected_type) -> expected_rebinder && {
-            expected_type = dealias(expected_type);
+        template<std::meta::reflection_range R = std::initializer_list<std::meta::info>>
+        consteval auto with_added_errors_from(this expected_rebinder &&self, R &&expected_types) -> expected_rebinder && {
+            for (auto type : std::forward<R>(expected_types)) {
+                type = dealias(type);
 
-            if (not impl::is_expected_specialization(expected_type)) {
-                pak::const_error(
-                    "Provided type is not a specialization of 'pak::expected'",
+                if (not impl::is_expected_specialization(type)) {
+                    pak::const_error(
+                        "Provided type is not a specialization of 'pak::expected'",
 
-                    {expected_type}
-                );
+                        {type}
+                    );
+                }
+
+                for (auto error_type : template_arguments_of(type) | std::views::drop(1)) {
+                    error_type = dealias(error_type);
+
+                    if (not std::ranges::contains(self._error_types, error_type)) {
+                        self._error_types.push_back(error_type);
+                    }
+                }
             }
 
-            return std::move(self).with_added_errors(
-                template_arguments_of(expected_type)
-                    | std::views::drop(1)
-            );
+            return std::move(self);
+        }
+
+        consteval auto with_added_errors_from(this expected_rebinder &&self, const std::meta::info expected_type) -> expected_rebinder && {
+            return std::move(self).with_added_errors_from({expected_type});
         }
 
         template<std::predicate<const std::meta::info &> Predicate>

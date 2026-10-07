@@ -39,6 +39,9 @@ target_sources(pak
         io/reader.cpp
         io/writer.cpp
 
+        packet/packet.cpp
+        packet/core.cpp
+
         types/array_common.cpp
         types/basic_enum.cpp
         types/boolean.cpp

@@ -320,7 +320,9 @@ namespace pak {
 
     export template<std::size_t NumBytes>
     struct bytes {
-        std::array<pak::byte, NumBytes> _bytes;
+        using _storage = std::array<pak::byte, NumBytes>;
+
+        _storage _bytes;
 
         static consteval auto _check_byte(const auto byte) -> void {
             if (byte > 0xFF or byte < 0) {
@@ -365,6 +367,19 @@ namespace pak {
 
         constexpr explicit(false) operator std::span<const pak::byte>(this const bytes &self) {
             return self._bytes;
+        }
+
+        template<typename R>
+        requires (
+            std::indirectly_comparable<
+                typename _storage::const_iterator,
+                std::ranges::iterator_t<R>,
+
+                std::ranges::equal_to
+            >
+        )
+        friend constexpr auto operator ==(const bytes &lhs, R &&rhs) -> bool {
+            return std::ranges::equal(lhs._bytes, std::forward<R>(rhs));
         }
     };
 
