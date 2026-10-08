@@ -111,6 +111,18 @@ namespace pak {
                         annotations_of_with_type(Packet, ^^Annotation)
                     );
 
+                    /*
+                        NOTE: This could be turned into
+                        a normal 'for' loop if we were
+                        to extract out the annotation
+                        values instead of storing the
+                        annotations reflections.
+
+                        But I don't see much need to,
+                        especially since in almost every
+                        case there's only going to be
+                        one relevant annotation.
+                    */
                     template for (constexpr auto PacketAnnotation : PacketAnnotations) {
                         if (self._annotation == [: constant_of(PacketAnnotation) :]) {
                             return std::invoke(
