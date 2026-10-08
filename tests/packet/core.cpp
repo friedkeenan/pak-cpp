@@ -1,5 +1,18 @@
 import pak.test;
 
+struct basic_mixin_packet {
+    pak::field field_one = pak::uint8;
+    pak::field field_two = pak::uint16;
+
+    struct mixin {
+        static constexpr std::size_t num_fields = 2;
+
+        constexpr auto sum(this auto self) -> auto {
+            return self.field_one + self.field_two;
+        }
+    };
+};
+
 [[=pak::test.exclude_runtime()]]
 consteval auto test_is_packet_definition() -> void {
     struct empty_packet {};
@@ -24,6 +37,8 @@ consteval auto test_is_packet_definition() -> void {
     };
 
     pak::expect(pak::is_packet_definition(^^multi_inheriting_packet));
+
+    pak::expect(pak::is_packet_definition(^^basic_mixin_packet));
 }
 
 struct static_field_packet {
@@ -84,6 +99,60 @@ consteval auto test_not_is_packet_definition() -> void {
 
     pak::expect(not pak::is_packet_definition(^^static_field_packet));
     pak::expect(not pak::is_packet_definition(^^static_data_member_packet));
+
+    struct nonstatic_mixin_packet {
+        pak::field field_one = pak::uint8;
+
+        struct mixin {
+            int nonstatic_data;
+        };
+    };
+
+    pak::expect(not pak::is_packet_definition(^^nonstatic_mixin_packet));
+
+    struct explicit_default_mixin_packet {
+        pak::field field_one = pak::uint8;
+
+        struct mixin {
+            mixin() = default;
+        };
+    };
+
+    pak::expect(not pak::is_packet_definition(^^explicit_default_mixin_packet));
+
+    struct other_constructor_mixin_packet {
+        pak::field field_one = pak::uint8;
+
+        struct mixin {
+            mixin(int) {}
+        };
+    };
+
+    pak::expect(not pak::is_packet_definition(^^other_constructor_mixin_packet));
+
+    struct incomplete_mixin_packet {
+        pak::field field_one = pak::uint8;
+
+        struct mixin;
+    };
+
+    pak::expect(not pak::is_packet_definition(^^incomplete_mixin_packet));
+
+    struct alien_mixin_packet {
+        pak::field field_one = pak::uint8;
+
+        using mixin [[maybe_unused]] = basic_mixin_packet::mixin;
+    };
+
+    pak::expect(not pak::is_packet_definition(^^alien_mixin_packet));
+
+    struct inheriting_mixin_packet {
+        pak::field field_one = pak::uint8;
+
+        struct mixin : basic_mixin_packet::mixin {};
+    };
+
+    pak::expect(not pak::is_packet_definition(^^inheriting_mixin_packet));
 }
 
 [[=pak::test.exclude_runtime()]]
@@ -306,6 +375,78 @@ constexpr auto test_pack_to_array() -> void {
         0x2A,
         0x9A, 0x02
     });
+}
+
+[[=pak::test]]
+constexpr auto test_basic_mixin_packet() -> void {
+    const auto packet = pak::packet<basic_mixin_packet>({
+        .field_one = 1,
+        .field_two = 2
+    });
+
+    pak::expect(packet.sum() == 3);
+
+    pak::expect(packet.num_fields == 2);
+}
+
+struct top_level_packet {
+    pak::field top_level = pak::uint8;
+
+    struct mixin {
+        static constexpr auto is_top_level() -> bool {
+            return true;
+        }
+    };
+};
+
+struct next_level_packet : top_level_packet {
+    pak::field next_level = pak::uint16;
+
+    struct mixin {
+        static constexpr auto is_top_level() -> bool {
+            return false;
+        }
+
+        static constexpr auto is_next_level() -> bool {
+            return true;
+        }
+    };
+};
+
+[[=pak::test]]
+constexpr auto test_layered_mixin_packet() -> void {
+    struct layered_packet : basic_mixin_packet, next_level_packet {
+        pak::field bottom_level = pak::boolean;
+    };
+
+    const auto packet = pak::packet<layered_packet>({
+        .field_one    = 1,
+        .field_two    = 2,
+        .top_level    = 3,
+        .next_level   = 4,
+        .bottom_level = true
+    });
+
+    /* From 'basic_mixin_packet'. */
+    pak::expect(packet.num_fields == 2);
+
+    pak::expect(packet.is_next_level());
+
+    /*
+        NOTE: I don't think we are
+        able to resolve the ambiguity
+        here if we were to not fully
+        qualify these member accesses.
+
+        Essentially, because the 'mixin'
+        types are not actually related,
+        the compiler does not let a
+        "more-derived" definition overtake
+        one which comes from a type
+        higher up in the inheritance tree.
+    */
+    pak::expect(not packet.next_level_packet::mixin::is_top_level());
+    pak::expect(packet.top_level_packet::mixin::is_top_level());
 }
 
 int main() {

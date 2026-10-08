@@ -27,14 +27,74 @@ namespace pak {
         }
     };
 
+    namespace impl {
+
+        consteval auto is_packet_mixin(const std::meta::info type, const std::meta::info parent) {
+            if (not is_type(type)) {
+                return false;
+            }
+
+            if (not is_complete_type(type)) {
+                return false;
+            }
+
+            if (not is_class_type(type)) {
+                return false;
+            }
+
+            if (not is_default_constructible_type(type)) {
+                return false;
+            }
+
+            if (dealias(type) != type) {
+                return false;
+            }
+
+            if (not has_parent(type)) {
+                return false;
+            }
+
+            if (parent_of(type) != parent) {
+                return false;
+            }
+
+            const auto ctx = std::meta::access_context::unchecked();
+
+            if (not subobjects_of(type, ctx).empty()) {
+                return false;
+            }
+
+            for (const auto member : members_of(type, ctx)) {
+                if (is_special_member_function(member)) {
+                    if (is_user_declared(member)) {
+                        return false;
+                    }
+
+                    continue;
+                }
+
+                if (is_constructor(member)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+    }
+
     /*
         A packet definition must be of the form:
 
         struct some_packet : some_other_packet... {
             pak::field field_one = some_data_type;
             pak::field field_two = other_data_type;
-
             ...
+
+
+            struct mixin {
+                ...
+            };
         };
 
         Alternative forms may eventually be allowed.
@@ -72,6 +132,14 @@ namespace pak {
             if (not is_nonstatic_data_member(member)) {
                 if (is_function(member) and not is_user_declared(member)) {
                     continue;
+                }
+
+                if (has_identifier(member) and identifier_of(member) == "mixin") {
+                    if (impl::is_packet_mixin(member, type)) {
+                        continue;
+                    }
+
+                    return false;
                 }
 
                 return false;
@@ -152,11 +220,127 @@ namespace pak {
         requires (pak::is_packet_definition(^^Definition))
         using packet_aggregate = impl::packet_aggregate_factory<Definition>::result;
 
+        consteval auto packet_has_mixin(const std::meta::info definition) -> bool {
+            const auto ctx = std::meta::access_context::unchecked();
+
+            for (const auto member : members_of(definition, ctx)) {
+                if (not has_identifier(member)) {
+                    continue;
+                }
+
+                if (identifier_of(member) == "mixin") {
+                    return true;
+                }
+            }
+
+            return std::ranges::any_of(
+                bases_of(definition, ctx)
+                    | std::views::transform(std::meta::type_of),
+
+                impl::packet_has_mixin
+            );
+        }
+
+        /*
+            This template combines a packet's
+            mixins into a properly-shaped
+            inheritance tree that the final
+            packet value can inherit from.
+        */
+        template<typename... Definitions>
+        struct combine_packet_mixins {
+            struct empty {
+                struct type {};
+            };
+
+            using type = [:
+                []() {
+                    auto definitions = std::vector{^^Definitions...};
+
+                    std::erase_if(definitions, std::not_fn(impl::packet_has_mixin));
+
+                    if (definitions.empty()) {
+                        return ^^empty;
+                    }
+
+                    return substitute(^^impl::combine_packet_mixins, definitions);
+                }()
+            :]::type;
+        };
+
+        template<>
+        struct combine_packet_mixins<> {
+            /*
+                NOTE: We do not provide a 'type' member.
+
+                This is because if we were to use
+                such a type in the inheritance tree,
+                that would result in the same type
+                being used in the inheritance tree
+                multiple times, which would prevent
+                empty-base-optimiziation from working.
+            */
+        };
+
+        template<typename... Definitions>
+        requires (sizeof...(Definitions) > 0 and (impl::packet_has_mixin(^^Definitions) and ...))
+        struct combine_packet_mixins<Definitions...> {
+            struct type : impl::combine_packet_mixins<Definitions>::type... {};
+        };
+
+        template<typename Definition>
+        requires (impl::packet_has_mixin(^^Definition) and not requires { typename Definition::mixin; })
+        struct combine_packet_mixins<Definition> {
+            struct empty {
+                struct type {};
+            };
+
+            using rest = [:
+                []() {
+                    auto bases = bases_of(^^Definition, std::meta::access_context::unchecked());
+
+                    if (bases.empty()) {
+                        return ^^empty;
+                    }
+
+                    std::ranges::transform(bases, bases.begin(), std::meta::type_of);
+
+                    return substitute(^^impl::combine_packet_mixins, bases);
+                }()
+            :];
+
+            struct type : rest::type {};
+        };
+
+        template<typename Definition>
+        requires (impl::packet_has_mixin(^^Definition) and requires { typename Definition::mixin; })
+        struct combine_packet_mixins<Definition> {
+            struct empty {
+                struct type {};
+            };
+
+            using rest = [:
+                []() {
+                    auto bases = bases_of(^^Definition, std::meta::access_context::unchecked());
+
+                    if (bases.empty()) {
+                        return ^^empty;
+                    }
+
+                    std::ranges::transform(bases, bases.begin(), std::meta::type_of);
+
+                    return substitute(^^impl::combine_packet_mixins, bases);
+                }()
+            :];
+
+            struct type : Definition::mixin, rest::type {};
+        };
+
     }
 
     export template<typename Definition>
     requires (pak::is_packet_definition(^^Definition))
-    struct packet : impl::packet_aggregate<Definition> {
+    struct packet : impl::packet_aggregate<Definition>, impl::combine_packet_mixins<Definition>::type {
         using definition = Definition;
 
         static constexpr auto _data_types = std::define_static_array(
