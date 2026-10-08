@@ -40,7 +40,7 @@ namespace pak::types {
         /*
             NOTE: We dispatch to a recursive unpacking
             implementation, in part to lessen the amount
-            of moves that we perform during upacking,
+            of moves that we perform during unpacking,
             but mainly because it's just the most
             straightforward and easiest to get right.
 

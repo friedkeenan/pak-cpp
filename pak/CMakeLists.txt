@@ -40,6 +40,7 @@ target_sources(pak
         io/writer.cpp
 
         packet/packet.cpp
+        packet/collect.cpp
         packet/core.cpp
 
         types/array_common.cpp

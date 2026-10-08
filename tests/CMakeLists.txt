@@ -6,6 +6,7 @@ pak_test(io/iterator_writer)
 pak_test(io/range_reader)
 
 pak_test(packet/core)
+pak_test(packet/collect)
 
 pak_test(types/basic_enum)
 pak_test(types/boolean)

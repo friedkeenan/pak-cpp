@@ -39,7 +39,7 @@ namespace pak {
 
         Alternative forms may eventually be allowed.
     */
-    export consteval auto is_packet_definition(std::meta::info type) -> bool {
+    export consteval auto is_packet_definition(const std::meta::info type) -> bool {
         if (not is_type(type)) {
             return false;
         }
@@ -137,6 +137,11 @@ namespace pak {
                         | std::views::transform([](auto info) {
                             return data_member_spec(info.data_type.value_type(), {
                                 .name = info.name
+
+                                /*
+                                    TODO: Think about whether it makes
+                                    sense to forward on annotations.
+                                */
                             });
                         })
                 );
