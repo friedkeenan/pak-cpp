@@ -142,6 +142,10 @@ namespace pak {
                     return false;
                 }
 
+                if (pak::is_packet_definition(member)) {
+                    continue;
+                }
+
                 return false;
             }
 

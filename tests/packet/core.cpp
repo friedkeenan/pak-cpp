@@ -39,6 +39,16 @@ consteval auto test_is_packet_definition() -> void {
     pak::expect(pak::is_packet_definition(^^multi_inheriting_packet));
 
     pak::expect(pak::is_packet_definition(^^basic_mixin_packet));
+
+    struct has_nested_packet {
+        struct nested_packet {
+            pak::field field_one = pak::uint8;
+        };
+
+        pak::field field_one = pak::uint8;
+    };
+
+    pak::expect(pak::is_packet_definition(^^has_nested_packet));
 }
 
 struct static_field_packet {
@@ -153,6 +163,26 @@ consteval auto test_not_is_packet_definition() -> void {
     };
 
     pak::expect(not pak::is_packet_definition(^^inheriting_mixin_packet));
+
+    struct has_invalid_nested_packet {
+        struct invalid_nested_packet {
+            int x;
+        };
+
+        pak::field field_one = pak::uint8;
+    };
+
+    pak::expect(not pak::is_packet_definition(^^has_invalid_nested_packet));
+
+    struct has_packet_definition_mixin {
+        pak::field field_one = pak::uint8;
+
+        struct mixin {
+            pak::field field_one = pak::uint8;
+        };
+    };
+
+    pak::expect(not pak::is_packet_definition(^^has_packet_definition_mixin));
 }
 
 [[=pak::test.exclude_runtime()]]

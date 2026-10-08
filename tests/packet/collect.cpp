@@ -47,6 +47,44 @@ constexpr auto test_collect_packets() -> void {
     pak::expect(*unpack_result == basic_packet);
 }
 
+namespace nested_def {
+
+    struct multiple_nested_packet {
+        struct nested_0_packet {
+            pak::field nested_0 = pak::uint8;
+        };
+
+        struct nested_1_packet {
+            pak::field nested_1 = pak::uint16;
+        };
+
+        pak::field field_one = pak::uint8;
+        pak::field field_two = pak::uint16;
+    };
+
+}
+
+[[=pak::test]]
+constexpr auto test_collect_packets_nested() -> void {
+    static constexpr auto packets = [: pak::collect_packets(^^nested_def) :];
+
+    const auto nested_0 = packets.multiple_nested_packet.nested_0_packet({
+        .nested_0 = 0
+    });
+
+    pak::expect(nested_0 == pak::packet<nested_def::multiple_nested_packet::nested_0_packet>({
+        .nested_0 = 0
+    }));
+
+    const auto nested_1 = packets.multiple_nested_packet.nested_1_packet({
+        .nested_1 = 1
+    });
+
+    pak::expect(nested_1 == pak::packet<nested_def::multiple_nested_packet::nested_1_packet>({
+        .nested_1 = 1
+    }));
+}
+
 struct packet_id {
     int value;
 
@@ -55,7 +93,9 @@ struct packet_id {
 
 namespace annotated_def {
 
-    struct [[=packet_id(0)]] id_0 {};
+    struct [[=packet_id(0)]] id_0 {
+        struct [[=packet_id(4)]] nested_id_4 {};
+    };
 
     struct [[=packet_id(1)]] id_1 {};
 
@@ -67,10 +107,8 @@ namespace annotated_def {
 
 }
 
-constexpr auto packet_name(packet_id id) -> std::string_view {
-    static constexpr auto packets = [: pak::collect_packets(^^annotated_def) :];
-
-    return packets.visit_with_annotation(id, [](auto packet) {
+constexpr auto packet_name(const auto &collection, const packet_id id) -> std::string_view {
+    return collection.visit_with_annotation(id, [](auto packet) {
         static constexpr auto Name = identifier_of(
             dealias(^^typename decltype(packet)::definition)
         );
@@ -83,14 +121,20 @@ constexpr auto packet_name(packet_id id) -> std::string_view {
 
 [[=pak::test]]
 constexpr auto test_visit_with_annotation() -> void {
-    pak::expect(packet_name(packet_id(0)) == "id_0");
+    static constexpr auto packets = [: pak::collect_packets(^^annotated_def) :];
 
-    pak::expect(packet_name(packet_id(1)) == "id_1");
+    pak::expect(packet_name(packets, packet_id(0)) == "id_0");
 
-    pak::expect(packet_name(packet_id(2)) == "id_2_and_3");
-    pak::expect(packet_name(packet_id(3)) == "id_2_and_3");
+    pak::expect(packet_name(packets, packet_id(1)) == "id_1");
 
-    pak::expect(packet_name(packet_id(4)) == "No packet found");
+    pak::expect(packet_name(packets, packet_id(2)) == "id_2_and_3");
+    pak::expect(packet_name(packets, packet_id(3)) == "id_2_and_3");
+
+    /* Nested packets will not be visited. */
+    pak::expect(packet_name(packets, packet_id(4)) == "No packet found");
+
+    /* Collected packets with nested packets are themselves packet collections. */
+    pak::expect(packet_name(packets.id_0, packet_id(4)) == "nested_id_4");
 }
 
 int main() {

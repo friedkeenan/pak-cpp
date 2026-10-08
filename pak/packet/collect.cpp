@@ -9,9 +9,85 @@ import :impl.meta;
 
 namespace pak {
 
+    /* Forward declare. */
     export template<typename Definition>
     requires (pak::is_packet_definition(^^Definition))
-    struct collected_packet {
+    struct collected_packet;
+
+    namespace impl {
+
+        consteval auto is_collectible_packet(const std::meta::info entity) {
+            return has_identifier(entity) and pak::is_packet_definition(entity);
+        }
+
+    }
+
+    /* Forward declare. */
+    export template<std::meta::info... Definitions>
+    requires (impl::is_collectible_packet(Definitions) and ...)
+    struct packet_collection;
+
+    namespace impl {
+
+        template<std::meta::reflection_range R = std::initializer_list<std::meta::info>>
+        consteval auto packet_collection_type(R &&definitions) -> std::meta::info {
+            auto args = std::vector(std::from_range, std::forward<R>(definitions));
+
+            for (auto &definition : args) {
+                if (not impl::is_collectible_packet(definition)) {
+                    pak::const_error(
+                        "Provided reflection is not a packet definition",
+
+                        {definition}
+                    );
+                }
+
+                definition = std::meta::reflect_constant(definition);
+            }
+
+            return substitute(^^pak::packet_collection, args);
+        }
+
+        template<typename Definition>
+        struct nested_packet_collection {
+            /*
+                NOTE: We defer to this empty type
+                in the case where a definition has
+                no empty types, instead of just
+                deferring to a 'packet_collection'
+                with zero specified packets.
+
+                That's because then every collected
+                packet with no nested packets would
+                inherit from the same type, preventing
+                space optimiations, since objects
+                of the same type can never live at
+                the same address. And so instead
+                we yield this unique empty type.
+            */
+            struct empty {};
+
+            using type = [:
+                []() {
+                    const auto definitions = std::vector(std::from_range,
+                        members_of(^^Definition, std::meta::access_context::unprivileged())
+                            | std::views::filter(impl::is_collectible_packet)
+                    );
+
+                    if (definitions.empty()) {
+                        return ^^empty;
+                    }
+
+                    return impl::packet_collection_type(definitions);
+                }()
+            :];
+        };
+
+    }
+
+    export template<typename Definition>
+    requires (pak::is_packet_definition(^^Definition))
+    struct collected_packet : impl::nested_packet_collection<Definition>::type {
         using definition = Definition;
         using value_type = pak::packet<Definition>;
 
@@ -37,10 +113,6 @@ namespace pak {
     };
 
     namespace impl {
-
-        consteval auto is_collectible_packet(const std::meta::info entity) {
-            return has_identifier(entity) and pak::is_packet_definition(entity);
-        }
 
         template<std::meta::info... Definitions>
         requires (impl::is_collectible_packet(Definitions) and ...)
@@ -156,12 +228,9 @@ namespace pak {
             );
         }
 
-        const auto type = substitute(
-            ^^pak::packet_collection,
-
+        const auto type = impl::packet_collection_type(
             members_of(scope, std::meta::access_context::unprivileged())
                 | std::views::filter(impl::is_collectible_packet)
-                | std::views::transform(std::meta::reflect_constant<std::meta::info>)
         );
 
         return impl::construct(type, {});
