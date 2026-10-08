@@ -389,32 +389,32 @@ constexpr auto test_basic_mixin_packet() -> void {
     pak::expect(packet.num_fields == 2);
 }
 
-struct top_level_packet {
-    pak::field top_level = pak::uint8;
-
-    struct mixin {
-        static constexpr auto is_top_level() -> bool {
-            return true;
-        }
-    };
-};
-
-struct next_level_packet : top_level_packet {
-    pak::field next_level = pak::uint16;
-
-    struct mixin {
-        static constexpr auto is_top_level() -> bool {
-            return false;
-        }
-
-        static constexpr auto is_next_level() -> bool {
-            return true;
-        }
-    };
-};
-
 [[=pak::test]]
 constexpr auto test_layered_mixin_packet() -> void {
+    struct top_level_packet {
+        pak::field top_level = pak::uint8;
+
+        struct mixin {
+            static constexpr auto is_top_level() -> bool {
+                return true;
+            }
+        };
+    };
+
+    struct next_level_packet : top_level_packet {
+        pak::field next_level = pak::uint16;
+
+        struct mixin {
+            static constexpr auto is_top_level() -> bool {
+                return false;
+            }
+
+            static constexpr auto is_next_level() -> bool {
+                return true;
+            }
+        };
+    };
+
     struct layered_packet : basic_mixin_packet, next_level_packet {
         pak::field bottom_level = pak::boolean;
     };
