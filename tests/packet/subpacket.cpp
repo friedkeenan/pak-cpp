@@ -63,12 +63,12 @@ constexpr auto test_dynamic_subpacket() -> void {
 
 [[=pak::test]]
 constexpr auto test_subpacket_field() -> void {
-    struct nested_packet {
-        pak::field nested = pak::uint8;
+    struct wrapped_packet {
+        pak::field value = pak::uint8;
     };
 
     struct wrapping_packet {
-        pak::field wrapped = ^^nested_packet;
+        pak::field wrapped = ^^wrapped_packet;
     };
 
     const auto bytes = pak::bytes{0x01};
@@ -79,7 +79,32 @@ constexpr auto test_subpacket_field() -> void {
 
     pak::expect(unpacked_result.has_value());
 
-    pak::expect(unpacked_result->wrapped.nested == 1);
+    pak::expect(unpacked_result->wrapped.value == 1);
+}
+
+[[=pak::test]]
+constexpr auto test_nested_subpacket() -> void {
+    struct top_level_packet {
+        struct next_level_packet {
+            struct bottom_level_packet {
+                pak::field value = pak::uint8;
+            };
+
+            pak::field bottom = ^^bottom_level_packet;
+        };
+
+        pak::field next = ^^next_level_packet;
+    };
+
+    const auto bytes = pak::bytes{0x01};
+
+    auto reader = bytes.reader();
+
+    const auto unpacked_result = pak::packet<top_level_packet>::unpack(reader);
+
+    pak::expect(unpacked_result.has_value());
+
+    pak::expect(unpacked_result->next.bottom.value == 1);
 }
 
 int main() {
