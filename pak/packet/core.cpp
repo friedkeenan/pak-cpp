@@ -157,6 +157,9 @@ namespace pak {
         return true;
     }
 
+    template<typename T>
+    concept packet_definition = pak::is_packet_definition(^^T);
+
     export struct packet_field_info {
         std::string_view name;
         pak::proto_type  data_type;
@@ -196,8 +199,7 @@ namespace pak {
 
     namespace impl {
 
-        template<typename Definition>
-        requires (pak::is_packet_definition(^^Definition))
+        template<pak::packet_definition Definition>
         struct packet_aggregate_factory {
             struct result;
 
@@ -220,8 +222,7 @@ namespace pak {
             }
         };
 
-        template<typename Definition>
-        requires (pak::is_packet_definition(^^Definition))
+        template<pak::packet_definition Definition>
         using packet_aggregate = impl::packet_aggregate_factory<Definition>::result;
 
         consteval auto packet_has_mixin(const std::meta::info definition) -> bool {
@@ -342,8 +343,7 @@ namespace pak {
 
     }
 
-    export template<typename Definition>
-    requires (pak::is_packet_definition(^^Definition))
+    export template<pak::packet_definition Definition>
     struct packet : impl::packet_aggregate<Definition>, impl::combine_packet_mixins<Definition>::type {
         using definition = Definition;
 

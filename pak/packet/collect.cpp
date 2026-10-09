@@ -10,8 +10,7 @@ import :impl.meta;
 namespace pak {
 
     /* Forward declare. */
-    export template<typename Definition>
-    requires (pak::is_packet_definition(^^Definition))
+    export template<pak::packet_definition Definition>
     struct collected_packet;
 
     namespace impl {
@@ -36,7 +35,7 @@ namespace pak {
             for (auto &definition : args) {
                 if (not impl::is_collectible_packet(definition)) {
                     pak::const_error(
-                        "Provided reflection is not a packet definition",
+                        "Provided reflection is not a collectible packet definition",
 
                         {definition}
                     );
@@ -85,8 +84,7 @@ namespace pak {
 
     }
 
-    export template<typename Definition>
-    requires (pak::is_packet_definition(^^Definition))
+    export template<pak::packet_definition Definition>
     struct collected_packet : impl::nested_packet_collection<Definition>::type {
         using definition = Definition;
         using value_type = pak::packet<Definition>;
