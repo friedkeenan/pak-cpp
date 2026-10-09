@@ -23,7 +23,7 @@ constexpr auto test_subpacket() -> void {
 }
 
 [[=pak::test]]
-constexpr auto test_dynamic_subpacket() -> void {
+constexpr auto test_dynamic_sized_subpacket() -> void {
     struct dynamic_packet {
         pak::field value = pak::uleb128(^^int, 8);
     };
