@@ -308,7 +308,7 @@ namespace pak {
             ));
         }
 
-        constexpr auto operator ==(const proto_type &) const -> bool = default;
+        consteval auto operator ==(const proto_type &) const -> bool = default;
     };
 
     export template<typename Derived>
