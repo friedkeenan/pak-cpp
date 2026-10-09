@@ -13,19 +13,8 @@ import :impl.meta;
 
 namespace pak {
 
-    export struct field {
-        pak::proto_type _data_type;
-
-        template<std::convertible_to<pak::proto_type> Other>
-        consteval explicit(false) field(Other &&other)
-        :
-            _data_type(std::forward<Other>(other))
-        {}
-
-        consteval auto data_type(this const field self) -> pak::proto_type {
-            return self._data_type;
-        }
-    };
+    /* Forward declare. */
+    export struct field;
 
     namespace impl {
 
@@ -159,6 +148,51 @@ namespace pak {
 
     template<typename T>
     concept packet_definition = pak::is_packet_definition(^^T);
+
+    namespace types {
+
+        /* Forward declare. */
+        export template<pak::packet_definition Definition>
+        struct subpacket;
+
+    }
+
+    /*
+        NOTE: This function needs to be defined
+        here so that 'pak::field' can use it.
+    */
+    export consteval auto subpacket(const std::meta::info definition) -> pak::proto_type {
+        if (not pak::is_packet_definition(definition)) {
+            pak::const_error(
+                "Provided reflection is not of a packet definition",
+
+                {definition}
+            );
+        }
+
+        const auto subpacket_type = substitute(^^types::subpacket, {definition});
+
+        return pak::proto_type::construct(subpacket_type, {});
+    }
+
+    export struct field {
+        pak::proto_type _data_type;
+
+        template<std::convertible_to<pak::proto_type> Other>
+        consteval explicit(false) field(Other &&other)
+        :
+            _data_type(std::forward<Other>(other))
+        {}
+
+        consteval explicit(false) field(const std::meta::info definition)
+        :
+            _data_type(pak::subpacket(definition))
+        {}
+
+        consteval auto data_type(this const field self) -> pak::proto_type {
+            return self._data_type;
+        }
+    };
 
     export struct packet_field_info {
         std::string_view name;

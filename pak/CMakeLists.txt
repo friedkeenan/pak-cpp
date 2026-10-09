@@ -42,6 +42,7 @@ target_sources(pak
         packet/packet.cpp
         packet/collect.cpp
         packet/core.cpp
+        packet/subpacket.cpp
 
         types/array_common.cpp
         types/basic_enum.cpp
