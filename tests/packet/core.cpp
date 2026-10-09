@@ -264,6 +264,30 @@ constexpr auto test_construct_packet() -> void {
     pak::expect(list_initialized.field_two == 666);
 }
 
+[[=pak::test.exclude_runtime()]]
+consteval auto test_data_types() -> void {
+    const auto data_types = pak::packet<basic_packet>::data_types();
+
+    pak::expect(std::ranges::equal(data_types, std::vector<pak::proto_type>{
+        pak::uint8,
+        pak::uint16
+    }));
+}
+
+[[=pak::test]]
+constexpr auto test_nonstatic_members() -> void {
+    const auto packet = pak::packet<basic_packet>({
+        .field_one = 42,
+        .field_two = 666
+    });
+
+    static constexpr auto FieldOne = packet.nonstatic_members()[0];
+    static constexpr auto FieldTwo = packet.nonstatic_members()[1];
+
+    pak::expect(packet.[: FieldOne :] == 42);
+    pak::expect(packet.[: FieldTwo :] == 666);
+}
+
 [[=pak::test]]
 constexpr auto test_equality() -> void {
     const auto packet_1 = pak::packet<basic_packet>({

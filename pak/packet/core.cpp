@@ -381,22 +381,30 @@ namespace pak {
     struct packet : impl::packet_aggregate<Definition>, impl::combine_packet_mixins<Definition>::type {
         using definition = Definition;
 
-        static constexpr auto _data_types = std::define_static_array(
-            pak::fields_of(^^Definition)
-                | std::views::transform([](auto info) {
-                    return info.data_type;
-                })
-        );
+        static consteval auto data_types() -> std::span<const pak::proto_type> {
+            static constexpr auto DataTypes = std::define_static_array(
+                pak::fields_of(^^Definition)
+                    | std::views::transform([](auto info) {
+                        return info.data_type;
+                    })
+            );
 
-        static constexpr auto _members = std::define_static_array(
-            nonstatic_data_members_of(
-                ^^impl::packet_aggregate<Definition>,
-                std::meta::access_context::unchecked()
-            )
-        );
+            return DataTypes;
+        }
+
+        static consteval auto nonstatic_members() -> std::span<const std::meta::info> {
+            static constexpr auto NonStaticMembers = std::define_static_array(
+                nonstatic_data_members_of(
+                    ^^impl::packet_aggregate<Definition>,
+                    std::meta::access_context::unchecked()
+                )
+            );
+
+            return NonStaticMembers;
+        }
 
         static consteval auto has_static_size() -> bool {
-            return std::ranges::all_of(_data_types, [](auto type) {
+            return std::ranges::all_of(data_types(), [](auto type) {
                 return type.has_static_size();
             });
         }
@@ -406,7 +414,7 @@ namespace pak {
         {
             std::size_t size = 0;
 
-            for (const auto type : _data_types) {
+            for (const auto type : data_types()) {
                 size += type.static_size();
             }
 
@@ -431,7 +439,7 @@ namespace pak {
             using Result = [:
                 pak::expected_rebinder(^^pak::expected<packet>)
                     .with_added_errors_from(
-                        _data_types
+                        data_types()
                             | std::views::transform([](auto type) {
                                 return type.unpack_result(^^R);
                             })
@@ -439,12 +447,12 @@ namespace pak {
                     .build()
             :];
 
-            if constexpr (sizeof...(progress) == _data_types.size()) {
+            if constexpr (sizeof...(progress) == data_types().size()) {
                 return Result(packet({
                     std::forward<decltype(progress)>(progress)...
                 }));
             } else {
-                auto field_result = [: _data_types[sizeof...(progress)].constant() :].unpack(reader);
+                auto field_result = [: data_types()[sizeof...(progress)].constant() :].unpack(reader);
                 if (field_result.has_error()) {
                     return Result(pak::subsume_error, std::move(field_result));
                 }
@@ -467,7 +475,7 @@ namespace pak {
             using Result = [:
                 pak::expected_rebinder(^^pak::expected<void>)
                     .with_added_errors_from(
-                        _data_types
+                        data_types()
                             | std::views::transform([](auto type) {
                                 return type.pack_result(^^W);
                             })
@@ -475,7 +483,7 @@ namespace pak {
                     .build()
             :];
 
-            template for (constexpr auto [Member, DataType] : std::views::zip(_members, _data_types)) {
+            template for (constexpr auto [Member, DataType] : std::views::zip(nonstatic_members(), data_types())) {
                 auto field_result = [: DataType.constant() :].pack(writer, self.[: Member :]);
 
                 if (field_result.has_error()) {
@@ -510,14 +518,14 @@ namespace pak {
 
         friend constexpr auto operator ==(const packet &lhs, const packet &rhs) -> bool
             requires (
-                std::ranges::all_of(_members, [](auto member) {
+                std::ranges::all_of(nonstatic_members(), [](auto member) {
                     return impl::satisfies(^^std::equality_comparable, {
                         type_of(member)
                     });
                 })
             )
         {
-            template for (constexpr auto Member : _members) {
+            template for (constexpr auto Member : nonstatic_members()) {
                 if (lhs.[: Member :] != rhs.[: Member :]) {
                     return false;
                 }
