@@ -91,10 +91,23 @@ struct packet_id {
     constexpr auto operator ==(const packet_id &) const -> bool = default;
 };
 
+struct other_packet_id {
+    int value;
+
+    /* Needed so that there is a common reference between the types. */
+    constexpr explicit(false) operator packet_id(this const other_packet_id self) {
+        return packet_id(self.value);
+    }
+
+    constexpr auto operator ==(const other_packet_id &) const -> bool = default;
+};
+
+static_assert(std::equality_comparable_with<packet_id, other_packet_id>);
+
 namespace annotated_def {
 
     struct [[=packet_id(0)]] id_0 {
-        struct [[=packet_id(4)]] nested_id_4 {};
+        struct [[=packet_id(1)]] nested_id_4 {};
     };
 
     struct [[=packet_id(1)]] id_1 {};
@@ -102,6 +115,8 @@ namespace annotated_def {
     struct [[=packet_id(2), =packet_id(3)]] id_2_and_3 {};
 
     struct [[=packet_id(1)]] id_1_duplicate {};
+
+    struct [[=other_packet_id(4)]] other_id_4 {};
 
     struct no_id {};
 
@@ -125,16 +140,19 @@ constexpr auto test_visit_with_annotation() -> void {
 
     pak::expect(packet_name(packets, packet_id(0)) == "id_0");
 
+    /* Nested packets will not be visited. */
     pak::expect(packet_name(packets, packet_id(1)) == "id_1");
 
     pak::expect(packet_name(packets, packet_id(2)) == "id_2_and_3");
     pak::expect(packet_name(packets, packet_id(3)) == "id_2_and_3");
 
-    /* Nested packets will not be visited. */
-    pak::expect(packet_name(packets, packet_id(4)) == "No packet found");
+    /* All equality-comparable annotations will be checked. */
+    pak::expect(packet_name(packets, packet_id(4)) == "other_id_4");
+
+    pak::expect(packet_name(packets, packet_id(-1)) == "No packet found");
 
     /* Collected packets with nested packets are themselves packet collections. */
-    pak::expect(packet_name(packets.id_0, packet_id(4)) == "nested_id_4");
+    pak::expect(packet_name(packets.id_0, packet_id(1)) == "nested_id_4");
 }
 
 int main() {

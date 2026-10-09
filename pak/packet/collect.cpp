@@ -136,6 +136,34 @@ namespace pak {
         requires (impl::is_collectible_packet(Definitions) and ...)
         using packet_collection_aggregate = impl::packet_collection_aggregate_factory<Definitions...>::result;
 
+        consteval auto has_equality_comparable_annotation(
+            const std::meta::info entity,
+            const std::meta::info type
+        ) -> bool {
+            return std::ranges::any_of(annotations_of(entity), [&](auto annotation) {
+                return impl::satisfies(^^std::equality_comparable_with, {
+                    type_of(annotation),
+                    type
+                });
+            });
+        }
+
+        consteval auto equality_comparable_annotations_of(
+            const std::meta::info entity,
+            const std::meta::info type
+        ) -> std::vector<std::meta::info> {
+            auto annotations = annotations_of(entity);
+
+            std::erase_if(annotations, [&](auto annotation) {
+                return not impl::satisfies(^^std::equality_comparable_with, {
+                    type_of(annotation),
+                    type
+                });
+            });
+
+            return annotations;
+        }
+
     }
 
     /*
@@ -166,33 +194,22 @@ namespace pak {
                 static constexpr auto PacketsWithAnnotation = std::define_static_array(
                     std::vector{Definitions...}
                         | std::views::filter([](auto definition) {
-                            return not annotations_of_with_type(definition, ^^Annotation).empty();
+                            return impl::has_equality_comparable_annotation(definition, ^^Annotation);
                         })
                 );
 
                 static_assert(
                     not PacketsWithAnnotation.empty(),
 
-                    "There are no collected packets annotated with the provided annotation type"
+                    "There are no collected packets which can "
+                    "be visited with the provided annotation type"
                 );
 
                 template for (constexpr auto Packet : PacketsWithAnnotation) {
                     static constexpr auto PacketAnnotations = std::define_static_array(
-                        annotations_of_with_type(Packet, ^^Annotation)
+                        impl::equality_comparable_annotations_of(Packet, ^^Annotation)
                     );
 
-                    /*
-                        NOTE: This could be turned into
-                        a normal 'for' loop if we were
-                        to extract out the annotation
-                        values instead of storing the
-                        annotations reflections.
-
-                        But I don't see much need to,
-                        especially since in almost every
-                        case there's only going to be
-                        one relevant annotation.
-                    */
                     template for (constexpr auto PacketAnnotation : PacketAnnotations) {
                         if (self._annotation == [: constant_of(PacketAnnotation) :]) {
                             return std::invoke(
