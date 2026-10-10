@@ -128,6 +128,11 @@ namespace pak {
         static consteval auto rebind_pack_result(const std::meta::info writer_type) -> pak::expected_rebinder {
             return value_type::rebind_pack_result(writer_type);
         }
+
+        template<typename F>
+        static constexpr auto overload(F &&callable) -> auto {
+            return value_type::overload(std::forward<F>(callable));
+        }
     };
 
     namespace impl {

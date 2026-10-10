@@ -375,6 +375,149 @@ namespace pak {
             struct type : Definition::mixin, rest::type {};
         };
 
+        template<typename PacketValue, typename F>
+        struct packet_overload {
+            [[no_unique_address]] F _underlying;
+
+            /*
+                NOTE: If I could use deducing this
+                for these overloads, then I would.
+
+                Unfortunately, since this class is
+                meant for use with 'pak::overloaded',
+                which will inherit from this class,
+                that makes deducing this unsuitable.
+            */
+
+            constexpr auto operator ()(this packet_overload &self, PacketValue &packet) -> decltype(auto)
+                requires (
+                    std::invocable<F &, PacketValue &>
+                )
+            {
+                return std::invoke(self._underlying, packet);
+            }
+
+            constexpr auto operator ()(this packet_overload &self, const PacketValue &packet) -> decltype(auto)
+                requires (
+                    std::invocable<F &, const PacketValue &>
+                )
+            {
+                return std::invoke(self._underlying, packet);
+            }
+
+            constexpr auto operator ()(this packet_overload &self, PacketValue &&packet) -> decltype(auto)
+                requires (
+                    std::invocable<F &, PacketValue>
+                )
+            {
+                return std::invoke(self._underlying, std::move(packet));
+            }
+
+            constexpr auto operator ()(this packet_overload &self, const PacketValue &&packet) -> decltype(auto)
+                requires (
+                    std::invocable<F &, const PacketValue>
+                )
+            {
+                return std::invoke(self._underlying, std::move(packet));
+            }
+
+            constexpr auto operator ()(this const packet_overload &self, PacketValue &packet) -> decltype(auto)
+                requires (
+                    std::invocable<const F &, PacketValue &>
+                )
+            {
+                return std::invoke(self._underlying, packet);
+            }
+
+            constexpr auto operator ()(this const packet_overload &self, const PacketValue &packet) -> decltype(auto)
+                requires (
+                    std::invocable<const F &, const PacketValue &>
+                )
+            {
+                return std::invoke(self._underlying, packet);
+            }
+
+            constexpr auto operator ()(this const packet_overload &self, PacketValue &&packet) -> decltype(auto)
+                requires (
+                    std::invocable<const F &, PacketValue>
+                )
+            {
+                return std::invoke(self._underlying, std::move(packet));
+            }
+
+            constexpr auto operator ()(this const packet_overload &self, const PacketValue &&packet) -> decltype(auto)
+                requires (
+                    std::invocable<const F &, const PacketValue>
+                )
+            {
+                return std::invoke(self._underlying, std::move(packet));
+            }
+
+            constexpr auto operator ()(this packet_overload &&self, PacketValue &packet) -> decltype(auto)
+                requires (
+                    std::invocable<F, PacketValue &>
+                )
+            {
+                return std::invoke(std::move(self._underlying), packet);
+            }
+
+            constexpr auto operator ()(this packet_overload &&self, const PacketValue &packet) -> decltype(auto)
+                requires (
+                    std::invocable<F, const PacketValue &>
+                )
+            {
+                return std::invoke(std::move(self._underlying), packet);
+            }
+
+            constexpr auto operator ()(this packet_overload &&self, PacketValue &&packet) -> decltype(auto)
+                requires (
+                    std::invocable<F, PacketValue>
+                )
+            {
+                return std::invoke(std::move(self._underlying), std::move(packet));
+            }
+
+            constexpr auto operator ()(this packet_overload &&self, const PacketValue &&packet) -> decltype(auto)
+                requires (
+                    std::invocable<F, const PacketValue>
+                )
+            {
+                return std::invoke(std::move(self._underlying), std::move(packet));
+            }
+
+            constexpr auto operator ()(this const packet_overload &&self, PacketValue &packet) -> decltype(auto)
+                requires (
+                    std::invocable<const F, PacketValue &>
+                )
+            {
+                return std::invoke(std::move(self._underlying), packet);
+            }
+
+            constexpr auto operator ()(this const packet_overload &&self, const PacketValue &packet) -> decltype(auto)
+                requires (
+                    std::invocable<const F, const PacketValue &>
+                )
+            {
+                return std::invoke(std::move(self._underlying), packet);
+            }
+
+            constexpr auto operator ()(this const packet_overload &&self, PacketValue &&packet) -> decltype(auto)
+                requires (
+                    std::invocable<const F, PacketValue>
+                )
+            {
+                return std::invoke(std::move(self._underlying), std::move(packet));
+            }
+
+            constexpr auto operator ()(this const packet_overload &&self, const PacketValue &&packet) -> decltype(auto)
+                requires (
+                    std::invocable<const F, const PacketValue>
+                )
+            {
+                return std::invoke(std::move(self._underlying), std::move(packet));
+            }
+        };
+
     }
 
     export template<pak::packet_definition Definition>
@@ -562,6 +705,13 @@ namespace pak {
             }
 
             return true;
+        }
+
+        template<typename F>
+        static constexpr auto overload(F &&callable) -> auto {
+            return impl::packet_overload<packet, std::decay_t<F>>{
+                std::forward<F>(callable)
+            };
         }
     };
 

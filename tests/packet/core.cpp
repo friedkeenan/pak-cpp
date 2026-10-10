@@ -432,6 +432,54 @@ constexpr auto test_pack_to_array() -> void {
 }
 
 [[=pak::test]]
+constexpr auto test_overload() -> void {
+    struct first_packet {
+        pak::field first = pak::uint8;
+    };
+
+    struct second_packet {
+        pak::field second = pak::uint8;
+    };
+
+    using Variant = pak::variant<
+        pak::packet<first_packet>,
+        pak::packet<second_packet>
+    >;
+
+    Variant packet = pak::packet<first_packet>({
+        .first = 1
+    });
+
+    auto result = packet.visit(pak::overloaded{
+        pak::packet<first_packet>::overload([](auto packet) {
+            return packet.first;
+        }),
+
+        pak::packet<second_packet>::overload([](auto packet) {
+            return packet.second;
+        })
+    });
+
+    pak::expect(result == 1);
+
+    packet = pak::packet<second_packet>({
+        .second = 2
+    });
+
+    result = packet.visit(pak::overloaded{
+        pak::packet<first_packet>::overload([](auto packet) {
+            return packet.first;
+        }),
+
+        pak::packet<second_packet>::overload([](auto packet) {
+            return packet.second;
+        })
+    });
+
+    pak::expect(result == 2);
+}
+
+[[=pak::test]]
 constexpr auto test_basic_mixin_packet() -> void {
     const auto packet = pak::packet<basic_mixin_packet>({
         .field_one = 1,

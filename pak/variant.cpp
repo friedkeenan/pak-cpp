@@ -41,6 +41,12 @@ namespace pak {
     export template<typename T>
     constexpr inline auto type = pak::type_t<T>{};
 
+    export template<typename... Callables>
+    requires (is_class_type(^^Callables) and ...)
+    struct overloaded : Callables... {
+        using Callables::operator ()...;
+    };
+
     export template<typename T>
     concept variant_alternative = (
         not std::is_array_v<T>
@@ -326,11 +332,6 @@ namespace pak {
             )
         );
 
-        template<typename... Callables>
-        struct overloaded : Callables... {
-            using Callables::operator ()...;
-        };
-
         template<typename T, typename Choice, std::size_t Index>
         struct variant_conversion_index_overload {
             static auto operator ()(Choice) -> pak::index_t<Index>
@@ -341,7 +342,7 @@ namespace pak {
         constexpr inline auto variant_conversion_index_resolver = []() {
             static constexpr auto [...Indices] = std::make_index_sequence<sizeof...(Choices)>{};
 
-            return impl::overloaded{
+            return pak::overloaded{
                 impl::variant_conversion_index_overload<T, Choices, Indices>{}...
             };
         }();

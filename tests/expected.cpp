@@ -866,16 +866,11 @@ constexpr auto test_swap_void() -> void {
     pak::expect(result_2.error_unchecked().try_get(pak::index<0>) == 'a');
 }
 
-template<typename... Callables>
-struct overloaded : Callables... {
-    using Callables::operator ()...;
-};
-
 [[=pak::test]]
 constexpr auto test_and_then() -> void {
     pak::expected<char, int> result = 'a';
 
-    const auto f = overloaded{
+    const auto f = pak::overloaded{
         [](char &) {
             return pak::expected<short, int>(short{42});
         },
@@ -1025,7 +1020,7 @@ constexpr auto test_and_then_void() -> void {
 constexpr auto test_or_else() -> void {
     pak::expected<int, char, short> result = std::unexpected('a');
 
-    const auto f = overloaded{
+    const auto f = pak::overloaded{
         [](char &) {
             return pak::expected<int, short>(42);
         },
@@ -1107,7 +1102,7 @@ constexpr auto test_or_else() -> void {
 constexpr auto test_or_else_void() -> void {
     pak::expected<void, char, short> result = std::unexpected('a');
 
-    const auto f = overloaded{
+    const auto f = pak::overloaded{
         [](char &) -> pak::expected<void, short> {
             return std::unexpected(short{42});
         },
@@ -1235,7 +1230,7 @@ constexpr auto test_or_else_void() -> void {
 constexpr auto test_transform() -> void {
     pak::expected<short, char> result = short{42};
 
-    const auto f = overloaded{
+    const auto f = pak::overloaded{
         [](short &value) {
             return int{value + 1};
         },
@@ -1330,7 +1325,7 @@ constexpr auto test_transform_to_reference() -> void {
 
     pak::expected<short, char> result = short{42};
 
-    const auto f = overloaded{
+    const auto f = pak::overloaded{
         [&](short &) -> int & {
             return value_1;
         },
@@ -1438,7 +1433,7 @@ constexpr auto test_transform_to_void() -> void {
 
     int transformed = -1;
 
-    const auto f = overloaded{
+    const auto f = pak::overloaded{
         [&](int &value) {
             transformed = value + 1;
         },
