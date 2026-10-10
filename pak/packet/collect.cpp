@@ -3,6 +3,7 @@ export module pak:packet.collect;
 import std;
 
 import :const_error;
+import :expected;
 import :packet.core;
 
 import :impl.meta;
@@ -86,8 +87,11 @@ namespace pak {
 
     export template<pak::packet_definition Definition>
     struct collected_packet : impl::nested_packet_collection<Definition>::type {
-        using definition = Definition;
         using value_type = pak::packet<Definition>;
+
+        static consteval auto definition() -> std::meta::info {
+            return value_type::definition();
+        }
 
         /* The call operator overload works as an analogue of the constructor. */
         static constexpr auto operator ()(impl::packet_aggregate<Definition> aggregate) -> value_type {
@@ -104,9 +108,25 @@ namespace pak {
             return value_type::static_size();
         }
 
+        static consteval auto unpack_result(const std::meta::info reader_type) -> std::meta::info {
+            return value_type::unpack_result(reader_type);
+        }
+
+        static consteval auto rebind_unpack_result(const std::meta::info reader_type) -> pak::expected_rebinder {
+            return value_type::rebind_unpack_result(reader_type);
+        }
+
         template<pak::reader R>
         static constexpr auto unpack(R &reader) -> auto {
             return value_type::unpack(reader);
+        }
+
+        static consteval auto pack_result(const std::meta::info writer_type) -> std::meta::info {
+            return value_type::pack_result(writer_type);
+        }
+
+        static consteval auto rebind_pack_result(const std::meta::info writer_type) -> pak::expected_rebinder {
+            return value_type::rebind_pack_result(writer_type);
         }
     };
 
@@ -234,6 +254,13 @@ namespace pak {
         }
     };
 
+    export template<std::meta::reflection_range R = std::initializer_list<std::meta::info>>
+    consteval auto collect_packets(R &&definitions) -> std::meta::info {
+        const auto type = impl::packet_collection_type(std::forward<R>(definitions));
+
+        return impl::construct(type, {});
+    }
+
     export consteval auto collect_packets(const std::meta::info scope) -> std::meta::info {
         if (not is_namespace(scope)) {
             pak::const_error(
@@ -243,12 +270,10 @@ namespace pak {
             );
         }
 
-        const auto type = impl::packet_collection_type(
+        return pak::collect_packets(
             members_of(scope, std::meta::access_context::unprivileged())
                 | std::views::filter(impl::is_collectible_packet)
         );
-
-        return impl::construct(type, {});
     }
 
 }

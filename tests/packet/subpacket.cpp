@@ -107,6 +107,122 @@ constexpr auto test_nested_subpacket() -> void {
     pak::expect(unpacked_result->next.bottom.value == 1);
 }
 
+[[=pak::test]]
+constexpr auto test_subpacket_set() -> void {
+    struct [[=0]] zero_packet {
+        pak::field string = pak::prefixed_u8string(pak::uint8);
+    };
+
+    struct [[=1]] one_packet {
+        pak::field array = pak::uint8[pak::uint16];
+    };
+
+    struct [[=2]] two_packet {
+        pak::field number = pak::uleb128(^^int, 8);
+    };
+
+    static constexpr auto SubPacketSet = [:
+        pak::subpacket_set(pak::uint8, {
+            ^^zero_packet,
+            ^^one_packet,
+            ^^two_packet
+        }).constant()
+    :];
+
+    pak::test_data_type(SubPacketSet, {
+        {
+            pak::packet<zero_packet>({
+                .string = u8"Test string"
+            }),
+
+            pak::bytes{
+                0x00,
+                0x0B, u8"Test string"
+            }
+        },
+
+        {
+            pak::packet<one_packet>({
+                .array = {1, 2, 3}
+            }),
+
+            pak::bytes{
+                0x01,
+                0x03, 0x00,
+                0x01, 0x02, 0x03
+            }
+        },
+
+        {
+            pak::packet<two_packet>({
+                .number = 128
+            }),
+
+            pak::bytes{
+                0x02,
+                0x80, 0x01
+            }
+        }
+    }).with_info({
+        .static_size = std::nullopt
+    });
+
+    const auto invalid_discriminant_bytes = pak::bytes{
+        0x03, u8"Some unknown data"
+    };
+
+    auto reader = invalid_discriminant_bytes.reader();
+
+    pak::expect_error(SubPacketSet.unpack(reader))
+        .is(pak::error::no_available_subpacket{});
+}
+
+[[=pak::test]]
+constexpr auto test_subpacket_set_static_size() -> void {
+    struct [[=0]] zero_packet {
+        pak::field number_1 = pak::uint8;
+        pak::field number_2 = pak::uint8;
+    };
+
+    struct [[=1]] one_packet {
+        pak::field number = pak::uint16;
+    };
+
+    static constexpr auto SubPacketSet = [:
+        pak::subpacket_set(pak::uint8, {
+            ^^zero_packet,
+            ^^one_packet
+        }).constant()
+    :];
+
+    pak::test_data_type(SubPacketSet, {
+        {
+            pak::packet<zero_packet>({
+                .number_1 = 1,
+                .number_2 = 2
+            }),
+
+            pak::bytes{
+                0x00,
+                0x01, 0x02
+            }
+        },
+
+        {
+            pak::packet<one_packet>({
+                .number = 3
+            }),
+
+            pak::bytes{
+                0x01,
+                0x03, 0x00
+            }
+        }
+    }).with_info({
+        .static_size = 3
+    });
+}
+
 int main() {
     pak::test_all();
 }

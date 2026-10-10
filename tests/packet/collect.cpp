@@ -125,7 +125,7 @@ namespace annotated_def {
 constexpr auto packet_name(const auto &collection, const packet_id id) -> std::string_view {
     return collection.visit_with_annotation(id, [](auto packet) {
         static constexpr auto Name = identifier_of(
-            dealias(^^typename decltype(packet)::definition)
+            packet.definition()
         );
 
         return Name;

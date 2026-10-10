@@ -53,4 +53,8 @@ namespace pak::error {
         constexpr auto operator ==(const invalid_utf_sequence &) const -> bool = default;
     };
 
+    export struct no_available_subpacket {
+        constexpr auto operator ==(const no_available_subpacket &) const -> bool = default;
+    };
+
 }

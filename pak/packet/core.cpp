@@ -379,7 +379,9 @@ namespace pak {
 
     export template<pak::packet_definition Definition>
     struct packet : impl::packet_aggregate<Definition>, impl::combine_packet_mixins<Definition>::type {
-        using definition = Definition;
+        static consteval auto definition() -> std::meta::info {
+            return ^^Definition;
+        }
 
         static consteval auto data_types() -> std::span<const pak::proto_type> {
             static constexpr auto DataTypes = std::define_static_array(
@@ -421,6 +423,29 @@ namespace pak {
             return size;
         }
 
+        static consteval auto unpack_result(const std::meta::info reader_type) -> std::meta::info {
+            if (not impl::satisfies(^^pak::reader, {reader_type})) {
+                pak::const_error(
+                    "Provided type does not model 'pak::reader'",
+
+                    {reader_type}
+                );
+            }
+
+            return pak::expected_rebinder(^^pak::expected<packet>)
+                .with_added_errors_from(
+                    data_types()
+                        | std::views::transform([&](auto type) {
+                            return type.unpack_result(reader_type);
+                        })
+                )
+                .build();
+        }
+
+        static consteval auto rebind_unpack_result(const std::meta::info reader_type) -> pak::expected_rebinder {
+            return pak::expected_rebinder(unpack_result(reader_type));
+        }
+
         /*
             NOTE: We use a recursive unpacking implementation
             because it's the most straightforward one.
@@ -436,16 +461,7 @@ namespace pak {
         */
         template<pak::reader R>
         static constexpr auto _unpack(R &reader, auto &&...progress) -> auto {
-            using Result = [:
-                pak::expected_rebinder(^^pak::expected<packet>)
-                    .with_added_errors_from(
-                        data_types()
-                            | std::views::transform([](auto type) {
-                                return type.unpack_result(^^R);
-                            })
-                    )
-                    .build()
-            :];
+            using Result = [: unpack_result(^^R) :];
 
             if constexpr (sizeof...(progress) == data_types().size()) {
                 return Result(packet({
@@ -470,18 +486,32 @@ namespace pak {
             return _unpack(reader);
         }
 
+        static consteval auto pack_result(const std::meta::info writer_type) -> std::meta::info {
+            if (not impl::satisfies(^^pak::writer, {writer_type})) {
+                pak::const_error(
+                    "Provided type does not model 'pak::writer'",
+
+                    {writer_type}
+                );
+            }
+
+            return pak::expected_rebinder(^^pak::expected<void>)
+                .with_added_errors_from(
+                    data_types()
+                        | std::views::transform([&](auto type) {
+                            return type.pack_result(writer_type);
+                        })
+                )
+                .build();
+        }
+
+        static consteval auto rebind_pack_result(const std::meta::info writer_type) -> pak::expected_rebinder {
+            return pak::expected_rebinder(pack_result(writer_type));
+        }
+
         template<pak::writer W>
         constexpr auto pack(this const packet &self, W &writer) -> auto {
-            using Result = [:
-                pak::expected_rebinder(^^pak::expected<void>)
-                    .with_added_errors_from(
-                        data_types()
-                            | std::views::transform([](auto type) {
-                                return type.pack_result(^^W);
-                            })
-                    )
-                    .build()
-            :];
+            using Result = [: pack_result(^^W) :];
 
             template for (constexpr auto [Member, DataType] : std::views::zip(nonstatic_members(), data_types())) {
                 auto field_result = [: DataType.constant() :].pack(writer, self.[: Member :]);
