@@ -662,6 +662,7 @@ namespace pak {
             }
 
             template<typename F>
+            requires (std::constructible_from<std::decay_t<F>, F>)
             static constexpr auto overload(F &&callable) -> auto {
                 return impl::packet_overload<packet<Definition>, std::decay_t<F>>{
                     std::forward<F>(callable)

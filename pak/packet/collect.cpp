@@ -186,8 +186,8 @@ namespace pak {
                 static_assert(
                     not PacketsWithAnnotation.empty(),
 
-                    "There are no collected packets which can "
-                    "be visited with the provided annotation type"
+                    "There are no collected packets which can be "
+                    "visited with the provided annotation type"
                 );
 
                 template for (constexpr auto Packet : PacketsWithAnnotation) {

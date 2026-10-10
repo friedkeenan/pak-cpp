@@ -531,6 +531,7 @@ constexpr auto test_layered_mixin_packet() -> void {
 
     /* From 'basic_mixin_packet'. */
     pak::expect(packet.num_fields == 2);
+    pak::expect(packet.sum()      == 3);
 
     pak::expect(packet.is_next_level());
 
