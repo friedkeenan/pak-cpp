@@ -86,52 +86,12 @@ namespace pak {
     }
 
     export template<pak::packet_definition Definition>
-    struct collected_packet : impl::nested_packet_collection<Definition>::type {
+    struct collected_packet : impl::static_packet_methods<Definition>, impl::nested_packet_collection<Definition>::type {
         using value_type = pak::packet<Definition>;
-
-        static consteval auto definition() -> std::meta::info {
-            return value_type::definition();
-        }
 
         /* The call operator overload works as an analogue of the constructor. */
         static constexpr auto operator ()(impl::packet_aggregate<Definition> aggregate) -> value_type {
             return value_type(std::move(aggregate));
-        }
-
-        static consteval auto has_static_size() -> bool {
-            return value_type::has_static_size();
-        }
-
-        static consteval auto static_size() -> std::size_t
-            requires (has_static_size())
-        {
-            return value_type::static_size();
-        }
-
-        static consteval auto unpack_result(const std::meta::info reader_type) -> std::meta::info {
-            return value_type::unpack_result(reader_type);
-        }
-
-        static consteval auto rebind_unpack_result(const std::meta::info reader_type) -> pak::expected_rebinder {
-            return value_type::rebind_unpack_result(reader_type);
-        }
-
-        template<pak::reader R>
-        static constexpr auto unpack(R &reader) -> auto {
-            return value_type::unpack(reader);
-        }
-
-        static consteval auto pack_result(const std::meta::info writer_type) -> std::meta::info {
-            return value_type::pack_result(writer_type);
-        }
-
-        static consteval auto rebind_pack_result(const std::meta::info writer_type) -> pak::expected_rebinder {
-            return value_type::rebind_pack_result(writer_type);
-        }
-
-        template<typename F>
-        static constexpr auto overload(F &&callable) -> auto {
-            return value_type::overload(std::forward<F>(callable));
         }
     };
 

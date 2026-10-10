@@ -231,6 +231,10 @@ namespace pak {
         return fields;
     }
 
+    /* Forward definition. */
+    export template<pak::packet_definition Definition>
+    struct packet;
+
     namespace impl {
 
         template<pak::packet_definition Definition>
@@ -518,145 +522,168 @@ namespace pak {
             }
         };
 
+        /*
+            NOTE: We separate out the static
+            methods of a packet so that we
+            can reduce code duplication for
+            'pak::collected_packet', which
+            must provide the same interface.
+        */
+        template<pak::packet_definition Definition>
+        struct static_packet_methods {
+            static consteval auto definition() -> std::meta::info {
+                return ^^Definition;
+            }
+
+            static consteval auto data_types() -> std::span<const pak::proto_type> {
+                static constexpr auto DataTypes = std::define_static_array(
+                    pak::fields_of(^^Definition)
+                        | std::views::transform([](auto info) {
+                            return info.data_type;
+                        })
+                );
+
+                return DataTypes;
+            }
+
+            static consteval auto nonstatic_members() -> std::span<const std::meta::info> {
+                static constexpr auto NonStaticMembers = std::define_static_array(
+                    nonstatic_data_members_of(
+                        ^^impl::packet_aggregate<Definition>,
+                        std::meta::access_context::unchecked()
+                    )
+                );
+
+                return NonStaticMembers;
+            }
+
+            static consteval auto has_static_size() -> bool {
+                return std::ranges::all_of(data_types(), [](auto type) {
+                    return type.has_static_size();
+                });
+            }
+
+            static consteval auto static_size() -> std::size_t
+                requires (has_static_size())
+            {
+                std::size_t size = 0;
+
+                for (const auto type : data_types()) {
+                    size += type.static_size();
+                }
+
+                return size;
+            }
+
+            static consteval auto unpack_result(const std::meta::info reader_type) -> std::meta::info {
+                if (not impl::satisfies(^^pak::reader, {reader_type})) {
+                    pak::const_error(
+                        "Provided type does not model 'pak::reader'",
+
+                        {reader_type}
+                    );
+                }
+
+                return pak::expected_rebinder(^^pak::expected<packet<Definition>>)
+                    .with_added_errors_from(
+                        data_types()
+                            | std::views::transform([&](auto type) {
+                                return type.unpack_result(reader_type);
+                            })
+                    )
+                    .build();
+            }
+
+            static consteval auto rebind_unpack_result(const std::meta::info reader_type) -> pak::expected_rebinder {
+                return pak::expected_rebinder(unpack_result(reader_type));
+            }
+
+            /*
+                NOTE: We use a recursive unpacking implementation
+                because it's the most straightforward one.
+
+                TODO: In the event that a "try" operator
+                gets standardized, such as by P2561, then
+                we should likely use that instead.
+
+                In the meantime, if the recursive implementation
+                is found to be unsuitable, then we could come
+                up with an 'uninitialized_tuple' or the like
+                which we could then iterate over.
+            */
+            template<pak::reader R>
+            static constexpr auto _unpack(R &reader, auto &&...progress) -> auto {
+                using Result = [: unpack_result(^^R) :];
+
+                if constexpr (sizeof...(progress) == data_types().size()) {
+                    return Result(packet<Definition>({
+                        std::forward<decltype(progress)>(progress)...
+                    }));
+                } else {
+                    auto field_result = [: data_types()[sizeof...(progress)].constant() :].unpack(reader);
+                    if (field_result.has_error()) {
+                        return Result(pak::subsume_error, std::move(field_result));
+                    }
+
+                    return _unpack(
+                        reader,
+                        std::forward<decltype(progress)>(progress)...,
+                        *std::move(field_result)
+                    );
+                }
+            }
+
+            template<pak::reader R>
+            static constexpr auto unpack(R &reader) -> auto {
+                return _unpack(reader);
+            }
+
+            static consteval auto pack_result(const std::meta::info writer_type) -> std::meta::info {
+                if (not impl::satisfies(^^pak::writer, {writer_type})) {
+                    pak::const_error(
+                        "Provided type does not model 'pak::writer'",
+
+                        {writer_type}
+                    );
+                }
+
+                return pak::expected_rebinder(^^pak::expected<void>)
+                    .with_added_errors_from(
+                        data_types()
+                            | std::views::transform([&](auto type) {
+                                return type.pack_result(writer_type);
+                            })
+                    )
+                    .build();
+            }
+
+            static consteval auto rebind_pack_result(const std::meta::info writer_type) -> pak::expected_rebinder {
+                return pak::expected_rebinder(pack_result(writer_type));
+            }
+
+            template<typename F>
+            static constexpr auto overload(F &&callable) -> auto {
+                return impl::packet_overload<packet<Definition>, std::decay_t<F>>{
+                    std::forward<F>(callable)
+                };
+            }
+        };
+
     }
 
     export template<pak::packet_definition Definition>
-    struct packet : impl::packet_aggregate<Definition>, impl::combine_packet_mixins<Definition>::type {
-        static consteval auto definition() -> std::meta::info {
-            return ^^Definition;
-        }
-
-        static consteval auto data_types() -> std::span<const pak::proto_type> {
-            static constexpr auto DataTypes = std::define_static_array(
-                pak::fields_of(^^Definition)
-                    | std::views::transform([](auto info) {
-                        return info.data_type;
-                    })
-            );
-
-            return DataTypes;
-        }
-
-        static consteval auto nonstatic_members() -> std::span<const std::meta::info> {
-            static constexpr auto NonStaticMembers = std::define_static_array(
-                nonstatic_data_members_of(
-                    ^^impl::packet_aggregate<Definition>,
-                    std::meta::access_context::unchecked()
-                )
-            );
-
-            return NonStaticMembers;
-        }
-
-        static consteval auto has_static_size() -> bool {
-            return std::ranges::all_of(data_types(), [](auto type) {
-                return type.has_static_size();
-            });
-        }
-
-        static consteval auto static_size() -> std::size_t
-            requires (has_static_size())
-        {
-            std::size_t size = 0;
-
-            for (const auto type : data_types()) {
-                size += type.static_size();
-            }
-
-            return size;
-        }
-
-        static consteval auto unpack_result(const std::meta::info reader_type) -> std::meta::info {
-            if (not impl::satisfies(^^pak::reader, {reader_type})) {
-                pak::const_error(
-                    "Provided type does not model 'pak::reader'",
-
-                    {reader_type}
-                );
-            }
-
-            return pak::expected_rebinder(^^pak::expected<packet>)
-                .with_added_errors_from(
-                    data_types()
-                        | std::views::transform([&](auto type) {
-                            return type.unpack_result(reader_type);
-                        })
-                )
-                .build();
-        }
-
-        static consteval auto rebind_unpack_result(const std::meta::info reader_type) -> pak::expected_rebinder {
-            return pak::expected_rebinder(unpack_result(reader_type));
-        }
-
-        /*
-            NOTE: We use a recursive unpacking implementation
-            because it's the most straightforward one.
-
-            TODO: In the event that a "try" operator
-            gets standardized, such as by P2561, then
-            we should likely use that instead.
-
-            In the meantime, if the recursive implementation
-            is found to be unsuitable, then we could come
-            up with an 'uninitialized_tuple' or the like
-            which we could then iterate over.
-        */
-        template<pak::reader R>
-        static constexpr auto _unpack(R &reader, auto &&...progress) -> auto {
-            using Result = [: unpack_result(^^R) :];
-
-            if constexpr (sizeof...(progress) == data_types().size()) {
-                return Result(packet({
-                    std::forward<decltype(progress)>(progress)...
-                }));
-            } else {
-                auto field_result = [: data_types()[sizeof...(progress)].constant() :].unpack(reader);
-                if (field_result.has_error()) {
-                    return Result(pak::subsume_error, std::move(field_result));
-                }
-
-                return _unpack(
-                    reader,
-                    std::forward<decltype(progress)>(progress)...,
-                    *std::move(field_result)
-                );
-            }
-        }
-
-        template<pak::reader R>
-        static constexpr auto unpack(R &reader) -> auto {
-            return _unpack(reader);
-        }
-
-        static consteval auto pack_result(const std::meta::info writer_type) -> std::meta::info {
-            if (not impl::satisfies(^^pak::writer, {writer_type})) {
-                pak::const_error(
-                    "Provided type does not model 'pak::writer'",
-
-                    {writer_type}
-                );
-            }
-
-            return pak::expected_rebinder(^^pak::expected<void>)
-                .with_added_errors_from(
-                    data_types()
-                        | std::views::transform([&](auto type) {
-                            return type.pack_result(writer_type);
-                        })
-                )
-                .build();
-        }
-
-        static consteval auto rebind_pack_result(const std::meta::info writer_type) -> pak::expected_rebinder {
-            return pak::expected_rebinder(pack_result(writer_type));
-        }
-
+    struct packet :
+        impl::packet_aggregate<Definition>,
+        impl::static_packet_methods<Definition>,
+        impl::combine_packet_mixins<Definition>::type
+    {
         template<pak::writer W>
         constexpr auto pack(this const packet &self, W &writer) -> auto {
-            using Result = [: pack_result(^^W) :];
+            using Result = [: packet::pack_result(^^W) :];
 
-            template for (constexpr auto [Member, DataType] : std::views::zip(nonstatic_members(), data_types())) {
+            template for (constexpr auto [Member, DataType] : std::views::zip(
+                packet::nonstatic_members(), packet::data_types()
+            )) {
                 auto field_result = [: DataType.constant() :].pack(writer, self.[: Member :]);
 
                 if (field_result.has_error()) {
@@ -678,9 +705,9 @@ namespace pak {
         }
 
         constexpr auto pack_to_array(this const packet &self) -> auto
-            requires (has_static_size())
+            requires (packet::has_static_size())
         {
-            std::array<pak::byte, static_size()> packed_bytes;
+            std::array<pak::byte, packet::static_size()> packed_bytes;
 
             auto writer = pak::iterator_writer(packed_bytes.begin());
 
@@ -691,27 +718,20 @@ namespace pak {
 
         friend constexpr auto operator ==(const packet &lhs, const packet &rhs) -> bool
             requires (
-                std::ranges::all_of(nonstatic_members(), [](auto member) {
+                std::ranges::all_of(packet::nonstatic_members(), [](auto member) {
                     return impl::satisfies(^^std::equality_comparable, {
                         type_of(member)
                     });
                 })
             )
         {
-            template for (constexpr auto Member : nonstatic_members()) {
+            template for (constexpr auto Member : packet::nonstatic_members()) {
                 if (lhs.[: Member :] != rhs.[: Member :]) {
                     return false;
                 }
             }
 
             return true;
-        }
-
-        template<typename F>
-        static constexpr auto overload(F &&callable) -> auto {
-            return impl::packet_overload<packet, std::decay_t<F>>{
-                std::forward<F>(callable)
-            };
         }
     };
 
