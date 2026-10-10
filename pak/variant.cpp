@@ -338,7 +338,7 @@ namespace pak {
         };
 
         template<typename T, typename... Choices>
-        constexpr inline auto variant_converion_index_resolver = []() {
+        constexpr inline auto variant_conversion_index_resolver = []() {
             static constexpr auto [...Indices] = std::make_index_sequence<sizeof...(Choices)>{};
 
             return impl::overloaded{
@@ -348,7 +348,7 @@ namespace pak {
 
         template<typename T, typename... Choices>
         constexpr inline std::size_t resolve_conversion_index = decltype(
-            impl::variant_converion_index_resolver<T, Choices...>(
+            impl::variant_conversion_index_resolver<T, Choices...>(
                 std::declval<T>()
             )
         )::value;
@@ -464,7 +464,7 @@ namespace pak {
                 );
             }
 
-            const auto resolver = substitute(^^impl::variant_converion_index_resolver, {
+            const auto resolver = substitute(^^impl::variant_conversion_index_resolver, {
                 other_type, ^^Types...
             });
 
