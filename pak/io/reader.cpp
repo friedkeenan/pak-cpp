@@ -24,7 +24,7 @@ namespace pak {
         >
 
         and requires(T &reader, const std::span<pak::byte> output) {
-            { reader.read_exactly_impl(output) } -> impl::void_expected;
+            { reader.read_exactly_impl(output) } -> impl::movable_void_expected;
         }
     );
 

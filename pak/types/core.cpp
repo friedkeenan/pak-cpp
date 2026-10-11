@@ -48,11 +48,11 @@ namespace pak {
         and std::movable<impl::data_type_value<T>>
 
         and requires(const T &type, impl::dummy_reader &reader) {
-            { type.unpack_impl(reader) } -> impl::value_expected<impl::data_type_value<T>>;
+            { type.unpack_impl(reader) } -> impl::movable_value_expected<impl::data_type_value<T>>;
         }
 
         and requires(const T &type, impl::dummy_writer &writer, const impl::data_type_value<T> &value) {
-            { type.pack_impl(writer, value) } -> impl::void_expected;
+            { type.pack_impl(writer, value) } -> impl::movable_void_expected;
         }
     );
 

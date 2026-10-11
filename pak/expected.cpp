@@ -102,6 +102,12 @@ namespace pak {
         template<typename T>
         concept void_expected = impl::expected_specialization<T> and std::is_void_v<typename T::value_type>;
 
+        template<typename T, typename Value>
+        concept movable_value_expected = impl::value_expected<T, Value> and std::movable<T>;
+
+        template<typename T>
+        concept movable_void_expected = impl::void_expected<T> and std::movable<T>;
+
         template<typename T>
         constexpr inline bool is_unexpected_specialization = false;
 

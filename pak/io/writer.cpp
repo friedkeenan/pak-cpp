@@ -24,7 +24,7 @@ namespace pak {
         >
 
         and requires(T &writer, const std::span<const pak::byte> input) {
-            { writer.write_exactly_impl(input) } -> impl::void_expected;
+            { writer.write_exactly_impl(input) } -> impl::movable_void_expected;
         }
     );
 
