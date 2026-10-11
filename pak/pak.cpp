@@ -9,3 +9,4 @@ export import :packet;
 export import :types;
 export import :utf;
 export import :variant;
+export import :zstring;

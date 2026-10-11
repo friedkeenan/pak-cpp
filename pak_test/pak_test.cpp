@@ -26,6 +26,13 @@ namespace pak {
                     .is_runtime   = false
                 };
             }
+
+            consteval auto exclude_consteval(this test_t self) -> test_t {
+                return {
+                    .is_consteval = false,
+                    .is_runtime   = self.is_runtime
+                };
+            }
         };
 
         using test_fn = auto (*)() -> void;

@@ -2,6 +2,7 @@ pak_test(byte)
 
 pak_test(expected)
 
+pak_test(io/file_reader)
 pak_test(io/iterator_writer)
 pak_test(io/range_reader)
 
@@ -28,3 +29,5 @@ pak_test(types/unsanitized_terminated_string)
 pak_test(utf)
 
 pak_test(variant)
+
+pak_test(zstring)

@@ -4,6 +4,10 @@ import std;
 
 namespace pak::error {
 
+    export struct file_open_failed {
+        constexpr auto operator ==(const file_open_failed &) const -> bool = default;
+    };
+
     /*
         An error indicating that a read operation
         only managed to read a certain number of bytes.

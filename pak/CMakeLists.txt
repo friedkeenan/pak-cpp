@@ -33,6 +33,8 @@ target_sources(pak
 
         expected.cpp
 
+        io/file_common.cpp
+        io/file_reader.cpp
         io/io.cpp
         io/iterator_writer.cpp
         io/range_reader.cpp
@@ -66,6 +68,8 @@ target_sources(pak
         utf.cpp
 
         variant.cpp
+
+        zstring.cpp
 
         impl/concepts.cpp
         impl/compare.cpp
