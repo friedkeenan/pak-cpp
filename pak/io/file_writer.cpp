@@ -13,6 +13,7 @@ namespace pak {
     export struct file_writer : pak::writer_interface<file_writer> {
         impl::file_pointer _file;
 
+        /* NOTE: A null file pointer still makes for a valid 'file_writer'. */
         constexpr file_writer(pak::take_ownership_t, std::FILE *file)
         :
             _file(file)
