@@ -101,7 +101,7 @@ constexpr auto test_take_ownership_of_null() -> void {
 
     pak::expect_error(read_result)
         .is(pak::error::partial_read{
-            .num_bytes_read = 1
+            .num_bytes_read = 0
         });
 }
 

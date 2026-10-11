@@ -19,6 +19,12 @@ namespace pak::error {
         constexpr auto operator ==(const partial_read &) const -> bool = default;
     };
 
+    export struct partial_write {
+        std::size_t num_bytes_written;
+
+        constexpr auto operator ==(const partial_write &) const -> bool = default;
+    };
+
     /*
         An error indicating that a supplied
         integer value was outside the value

@@ -35,6 +35,7 @@ target_sources(pak
 
         io/file_common.cpp
         io/file_reader.cpp
+        io/file_writer.cpp
         io/io.cpp
         io/iterator_writer.cpp
         io/range_reader.cpp

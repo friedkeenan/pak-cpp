@@ -25,26 +25,20 @@ namespace pak {
         {}
 
         static inline auto open(const pak::zstring path) -> auto {
-            using Result = pak::expected<file_reader, error::file_open_failed>;
-
-            const auto file = std::fopen(path.c_str(), "rb");
-            if (file == nullptr) {
-                return Result(std::unexpected(
-                    error::file_open_failed{}
-                ));
-            }
-
-            return Result(std::in_place, pak::take_ownership, file);
+            return impl::open_file(path, "rb")
+                .transform([](auto file) {
+                    return file_reader(pak::take_ownership, file);
+                });
         }
 
-        constexpr auto read_exactly_impl(this const file_reader &self, const std::span<pak::byte> output) -> pak::expected<void, error::partial_read> {
+        constexpr auto read_exactly_impl(this file_reader &self, const std::span<pak::byte> output) -> pak::expected<void, error::partial_read> {
             if (output.empty()) {
                 return {};
             }
 
             if (self._file == nullptr) {
                 return std::unexpected(error::partial_read{
-                    .num_bytes_read = output.size()
+                    .num_bytes_read = 0
                 });
             }
 
