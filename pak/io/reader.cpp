@@ -52,6 +52,15 @@ namespace pak {
         { reader.remaining_bytes_impl() } -> std::same_as<std::size_t>;
     };
 
+    export template<typename T>
+    concept bounded_reader = pak::reader<T> and (
+        pak::sized_reader<T>
+
+        or requires(const T &reader) {
+            reader.is_at_end_impl();
+        }
+    );
+
     export template<typename Derived>
     requires (
         std::is_class_v<Derived>
@@ -90,7 +99,10 @@ namespace pak {
                     its own 'is_at_end_impl' and is
                     not a 'pak::sized_reader', then
                     we presume that it can never be
-                    at the end of its data.
+                    at the logical end of its data.
+
+                    This case will cause 'bounded_reader'
+                    to not be modeled by the reader.
                 */
 
                 return false;
