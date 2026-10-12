@@ -1657,6 +1657,43 @@ constexpr auto test_visit_index() -> void {
 }
 
 [[=pak::test]]
+constexpr auto test_maybe_visit_index() -> void {
+    int sentinel = -1;
+
+    const auto single = pak::variant<int>(42);
+
+    single.maybe_visit_index([&](auto index) {
+        static_assert(template_of(^^decltype(index)) == ^^pak::index_t);
+
+        sentinel = index;
+    });
+
+    pak::expect(sentinel == 0);
+
+    const auto multi = pak::variant<int, char>('a');
+
+    multi.maybe_visit_index([&](auto index) {
+        static_assert(template_of(^^decltype(index)) == ^^pak::index_t);
+
+        sentinel = index;
+    });
+
+    pak::expect(sentinel == 1);
+
+    const auto empty = pak::variant<>();
+
+    empty.maybe_visit_index([&](auto) {
+        sentinel = -1;
+    });
+
+    /*
+        The sentinel should retain its previous
+        value because the lambda was not called.
+    */
+    pak::expect(sentinel == 1);
+}
+
+[[=pak::test]]
 constexpr auto test_visit() -> void {
     auto single = pak::variant<int>(42);
 
@@ -1909,6 +1946,315 @@ constexpr auto test_visit() -> void {
     });
 
     pak::expect(multi_address == &multi_value);
+}
+
+[[=pak::test]]
+constexpr auto test_maybe_visit() -> void {
+    auto single = pak::variant<int>(42);
+
+    int single_value = -1;
+
+    single.maybe_visit([&](auto &&value) {
+        static_assert(^^decltype(value) == ^^int &);
+
+        single_value = value + 0;
+    });
+
+    pak::expect(single_value == 42);
+
+    std::as_const(single).maybe_visit([&](auto &&value) {
+        static_assert(^^decltype(value) == ^^const int &);
+
+        single_value = value + 1;
+    });
+
+    pak::expect(single_value == 43);
+
+    std::move(single).maybe_visit([&](auto &&value) {
+        static_assert(^^decltype(value) == ^^int &&);
+
+        single_value = value + 2;
+    });
+
+    pak::expect(single_value == 44);
+
+    std::move(std::as_const(single)).maybe_visit([&](auto &&value) {
+        static_assert(^^decltype(value) == ^^const int &&);
+
+        single_value = value + 3;
+    });
+
+    pak::expect(single_value == 45);
+
+    auto single_ref = pak::variant<int &>(single_value);
+
+    const int *single_address = nullptr;
+
+    single_ref.maybe_visit([&](auto &&value) {
+        static_assert(^^decltype(value) == ^^int &);
+
+        single_address = &value;
+    });
+
+    pak::expect(single_address == &single_value);
+
+    single_address = nullptr;
+
+    std::as_const(single_ref).maybe_visit([&](auto &&value) {
+        static_assert(^^decltype(value) == ^^int &);
+
+        single_address = &value;
+    });
+
+    pak::expect(single_address == &single_value);
+
+    single_address = nullptr;
+
+    std::move(single_ref).maybe_visit([&](auto &&value) {
+        static_assert(^^decltype(value) == ^^int &);
+
+        single_address = &value;
+    });
+
+    pak::expect(single_address == &single_value);
+
+    single_address = nullptr;
+
+    std::move(std::as_const(single_ref)).maybe_visit([&](auto &&value) {
+        static_assert(^^decltype(value) == ^^int &);
+
+        single_address = &value;
+    });
+
+    pak::expect(single_address == &single_value);
+
+    auto single_const_ref = pak::variant<const int &>(single_value);
+
+    single_address = nullptr;
+
+    single_const_ref.maybe_visit([&](auto &&value) {
+        static_assert(^^decltype(value) == ^^const int &);
+
+        single_address = &value;
+    });
+
+    pak::expect(single_address == &single_value);
+
+    single_address = nullptr;
+
+    std::as_const(single_const_ref).maybe_visit([&](auto &&value) {
+        static_assert(^^decltype(value) == ^^const int &);
+
+        single_address = &value;
+    });
+
+    pak::expect(single_address == &single_value);
+
+    single_address = nullptr;
+
+    std::move(single_const_ref).maybe_visit([&](auto &&value) {
+        static_assert(^^decltype(value) == ^^const int &);
+
+        single_address = &value;
+    });
+
+    pak::expect(single_address == &single_value);
+
+    single_address = nullptr;
+
+    std::move(std::as_const(single_const_ref)).maybe_visit([&](auto &&value) {
+        static_assert(^^decltype(value) == ^^const int &);
+
+        single_address = &value;
+    });
+
+    pak::expect(single_address == &single_value);
+
+    auto multi = pak::variant<int, char>('a');
+
+    char multi_value = 0;
+
+    multi.maybe_visit([&](auto &&value) {
+        if constexpr (^^decltype(value) == ^^char &) {
+            multi_value = value;
+        } else {
+            static_assert(^^decltype(value) == ^^int &);
+
+            multi_value = 'b';
+        }
+    });
+
+    pak::expect(multi_value == 'a');
+
+    multi_value = 0;
+
+    std::as_const(multi).maybe_visit([&](auto &&value) {
+        if constexpr (^^decltype(value) == ^^const char &) {
+            multi_value = value;
+        } else {
+            static_assert(^^decltype(value) == ^^const int &);
+
+            multi_value = 'b';
+        }
+    });
+
+    pak::expect(multi_value == 'a');
+
+    multi_value = 0;
+
+    std::move(multi).maybe_visit([&](auto &&value) {
+        if constexpr (^^decltype(value) == ^^char &&) {
+            multi_value = value;
+        } else {
+            static_assert(^^decltype(value) == ^^int &&);
+
+            multi_value = 'b';
+        }
+    });
+
+    pak::expect(multi_value == 'a');
+
+    multi_value = 0;
+
+    std::move(std::as_const(multi)).maybe_visit([&](auto &&value) {
+        if constexpr (^^decltype(value) == ^^const char &&) {
+            multi_value = value;
+        } else {
+            static_assert(^^decltype(value) == ^^const int &&);
+
+            multi_value = 'b';
+        }
+    });
+
+    pak::expect(multi_value == 'a');
+
+    auto multi_ref = pak::variant<int, char &>(multi_value);
+
+    const char *multi_address = nullptr;
+
+    multi_ref.maybe_visit([&](auto &&value) {
+        if constexpr (^^decltype(value) == ^^char &) {
+            multi_address = &value;
+        } else {
+            static_assert(^^decltype(value) == ^^int &);
+        }
+    });
+
+    pak::expect(multi_address == &multi_value);
+
+    multi_address = nullptr;
+
+    std::as_const(multi_ref).maybe_visit([&](auto &&value) {
+        if constexpr (^^decltype(value) == ^^char &) {
+            multi_address = &value;
+        } else {
+            static_assert(^^decltype(value) == ^^const int &);
+        }
+    });
+
+    pak::expect(multi_address == &multi_value);
+
+    multi_address = nullptr;
+
+    std::move(multi_ref).maybe_visit([&](auto &&value) {
+        if constexpr (^^decltype(value) == ^^char &) {
+            multi_address = &value;
+        } else {
+            static_assert(^^decltype(value) == ^^int &&);
+        }
+    });
+
+    pak::expect(multi_address == &multi_value);
+
+    multi_address = nullptr;
+
+    std::move(std::as_const(multi_ref)).maybe_visit([&](auto &&value) {
+        if constexpr (^^decltype(value) == ^^char &) {
+            multi_address = &value;
+        } else {
+            static_assert(^^decltype(value) == ^^const int &&);
+        }
+    });
+
+    pak::expect(multi_address == &multi_value);
+
+    auto multi_const_ref = pak::variant<int, const char &>(multi_value);
+
+    multi_address = nullptr;
+
+    multi_const_ref.maybe_visit([&](auto &&value) {
+        if constexpr (^^decltype(value) == ^^const char &) {
+            multi_address = &value;
+        } else {
+            static_assert(^^decltype(value) == ^^int &);
+        }
+    });
+
+    pak::expect(multi_address == &multi_value);
+
+    multi_address = nullptr;
+
+    std::as_const(multi_const_ref).maybe_visit([&](auto &&value) {
+        if constexpr (^^decltype(value) == ^^const char &) {
+            multi_address = &value;
+        } else {
+            static_assert(^^decltype(value) == ^^const int &);
+        }
+    });
+
+    pak::expect(multi_address == &multi_value);
+
+    multi_address = nullptr;
+
+    std::move(multi_const_ref).maybe_visit([&](auto &&value) {
+        if constexpr (^^decltype(value) == ^^const char &) {
+            multi_address = &value;
+        } else {
+            static_assert(^^decltype(value) == ^^int &&);
+        }
+    });
+
+    pak::expect(multi_address == &multi_value);
+
+    multi_address = nullptr;
+
+    std::move(std::as_const(multi_const_ref)).maybe_visit([&](auto &&value) {
+        if constexpr (^^decltype(value) == ^^const char &) {
+            multi_address = &value;
+        } else {
+            static_assert(^^decltype(value) == ^^const int &&);
+        }
+    });
+
+    pak::expect(multi_address == &multi_value);
+
+    auto empty = pak::variant<>();
+
+    bool empty_sentinel = false;
+
+    empty.maybe_visit([&](auto &&) {
+        empty_sentinel = true;
+    });
+
+    pak::expect(not empty_sentinel);
+
+    std::as_const(empty).maybe_visit([&](auto &&) {
+        empty_sentinel = true;
+    });
+
+    pak::expect(not empty_sentinel);
+
+    std::move(empty).maybe_visit([&](auto &&) {
+        empty_sentinel = true;
+    });
+
+    pak::expect(not empty_sentinel);
+
+    std::move(std::as_const(empty)).maybe_visit([&](auto &&) {
+        empty_sentinel = true;
+    });
+
+    pak::expect(not empty_sentinel);
 }
 
 [[=pak::test]]

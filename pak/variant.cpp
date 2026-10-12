@@ -915,6 +915,39 @@ namespace pak {
             });
         }
 
+        /*
+
+            NOTE: Because there are no indices
+            and no values to visit for an empty
+            variant, we provide these alternative
+            interfaces which for non-empty variants
+            will defer to 'visit_index' and 'visit',
+            and for empty variants will just do nothing.
+
+            They always return 'void', in order
+            to keep generic programming consistent.
+        */
+
+        template<typename Visitor>
+        requires (impl::invocable_with_indices<Visitor, sizeof...(Types)>)
+        constexpr auto maybe_visit_index(this const variant &self, Visitor &&visitor)
+            noexcept(
+                impl::nothrow_invocable_with_indices<Visitor, sizeof...(Types)>
+            )
+        -> void
+        {
+            self.visit_index(std::forward<Visitor>(visitor));
+        }
+
+        template<typename Self, typename Visitor>
+        requires (impl::visitor_for_variant<Visitor, Self>)
+        constexpr auto maybe_visit(this Self &&self, Visitor &&visitor)
+            noexcept(impl::nothrow_visitor_for_variant<Visitor, Self>)
+        -> void
+        {
+            impl::as_variant(std::forward<Self>(self)).visit(std::forward<Visitor>(visitor));
+        }
+
         template<std::size_t Index, typename... Args>
         requires (
             Index < sizeof...(Types)
@@ -1690,6 +1723,26 @@ namespace pak {
             );
         }
 
+        template<typename Visitor>
+        requires (impl::invocable_with_indices<Visitor, 1>)
+        constexpr auto maybe_visit_index(this const variant &self, Visitor &&visitor)
+            noexcept(
+                impl::nothrow_invocable_with_indices<Visitor, 1>
+            )
+        -> void
+        {
+            self.visit_index(std::forward<Visitor>(visitor));
+        }
+
+        template<typename Self, typename Visitor>
+        requires (impl::visitor_for_variant<Visitor, Self>)
+        constexpr auto maybe_visit(this Self &&self, Visitor &&visitor)
+            noexcept(impl::nothrow_visitor_for_variant<Visitor, Self>)
+        -> void
+        {
+            impl::as_variant(std::forward<Self>(self)).visit(std::forward<Visitor>(visitor));
+        }
+
         template<typename... Args>
         requires (impl::variant_constructible_from<T, Args...>)
         constexpr auto _construct(this variant &self, Args &&... args) -> void {
@@ -1949,6 +2002,10 @@ namespace pak {
         auto visit_index(this const variant &, auto &&) -> void = delete("An empty variant has no index to visit");
 
         auto visit(this const variant &, auto &&) -> void = delete("An empty variant has no value to visit");
+
+        constexpr auto maybe_visit_index(this const variant &, auto &&) noexcept -> void {}
+
+        constexpr auto maybe_visit(this const variant &, auto &&) noexcept -> void {}
 
         template<std::size_t Index, typename... Args>
         auto emplace(this variant &, pak::index_t<Index>, Args &&...) -> void = delete("An empty variant cannot emplace a value");
