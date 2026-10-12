@@ -661,7 +661,7 @@ constexpr auto test_value_or() -> void {
     pak::expect(result_1.value_or(666) == 42);
     pak::expect(std::move(result_1).value_or(666) == 42);
 
-    const pak::expected<int, char, int> result_2 = std::unexpected('a');
+    pak::expected<int, char, int> result_2 = std::unexpected('a');
 
     pak::expect(result_2.value_or(666) == 666);
     pak::expect(std::move(result_2).value_or(666) == 666);
