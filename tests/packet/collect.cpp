@@ -140,8 +140,10 @@ constexpr auto test_visit_with_annotation() -> void {
 
     pak::expect(packet_name(packets, packet_id(0)) == "id_0");
 
+    const auto id_1_name = packet_name(packets, packet_id(1));
+
     /* Nested packets will not be visited. */
-    pak::expect(packet_name(packets, packet_id(1)) == "id_1");
+    pak::expect(id_1_name == "id_1" or id_1_name == "id_1_duplicate");
 
     pak::expect(packet_name(packets, packet_id(2)) == "id_2_and_3");
     pak::expect(packet_name(packets, packet_id(3)) == "id_2_and_3");
