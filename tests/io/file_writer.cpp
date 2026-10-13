@@ -98,6 +98,22 @@ auto test_append() -> void {
     pak::expect(reader_result->is_at_end());
 }
 
+[[=pak::test.exclude_consteval()]]
+auto test_take_ownership_of_read_only() -> void {
+    const auto file = std::fopen("resources/six_bytes.bin", "rb");
+
+    pak::expect(file != nullptr);
+
+    auto writer = pak::file_writer(pak::take_ownership, file);
+
+    const auto write_result = writer.write_exactly(std::array{pak::byte{0x00}});
+
+    pak::expect_error(write_result)
+        .is(pak::error::partial_write{
+            .num_bytes_written = 0
+        });
+}
+
 [[=pak::test]]
 constexpr auto test_take_ownership_of_null() -> void {
     auto writer = pak::file_writer(pak::take_ownership, nullptr);
