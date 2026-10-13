@@ -116,7 +116,7 @@ namespace pak {
         implementation-defined, so there's not
         much that we as a library can do with them
         and still provide platform-independent
-        byte marshaing.
+        byte serialization.
 
         However, an implementation is allowed
         to provide its own floating-point types
