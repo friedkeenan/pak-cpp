@@ -11,6 +11,7 @@ export import :types.leb128;
 export import :types.prefixed_array;
 export import :types.prefixed_optional;
 export import :types.prefixed_string;
+export import :types.raw_byte;
 export import :types.terminated_string;
 export import :types.unbounded_array;
 export import :types.unbounded_optional;

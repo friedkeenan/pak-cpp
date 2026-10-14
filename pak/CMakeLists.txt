@@ -59,6 +59,7 @@ target_sources(pak
         types/prefixed_array.cpp
         types/prefixed_optional.cpp
         types/prefixed_string.cpp
+        types/raw_byte.cpp
         types/string_common.cpp
         types/terminated_string.cpp
         types/types.cpp
