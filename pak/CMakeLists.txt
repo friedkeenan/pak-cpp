@@ -56,6 +56,7 @@ target_sources(pak
         types/fixed_size_array.cpp
         types/floating.cpp
         types/leb128.cpp
+        types/paired.cpp
         types/prefixed_array.cpp
         types/prefixed_optional.cpp
         types/prefixed_string.cpp
