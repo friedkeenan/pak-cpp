@@ -60,7 +60,7 @@ namespace pak {
 
     }
 
-    export template<pak::byte_iterator Iter, std::sentinel_for<Iter> Sentinel>
+    export template<pak::byte_iterator Iter, std::sentinel_for<Iter> Sentinel = Iter>
     struct range_reader : pak::reader_interface<range_reader<Iter, Sentinel>> {
         using _range_t = std::ranges::subrange<Iter, Sentinel>;
 
