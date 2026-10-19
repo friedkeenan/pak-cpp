@@ -97,6 +97,35 @@ constexpr auto test_incomplete_element_error() -> void {
         });
 }
 
+[[=pak::test.exclude_consteval()]]
+auto test_flat_map() -> void {
+    static constexpr auto Map = [:
+        pak::paired(pak::uint8, pak::uint8)[]
+            .with_container(^^std::flat_map)
+            .constant()
+    :];
+
+    using Pair = std::pair<std::uint_least8_t, std::uint_least8_t>;
+
+    pak::test_data_type(Map, {
+        {{}, pak::bytes{}},
+
+        {
+            {
+                Pair{1, 2},
+                Pair{3, 4}
+            },
+
+            pak::bytes{
+                0x01, 0x02,
+                0x03, 0x04
+            }
+        }
+    }).with_info({
+        .static_size = std::nullopt
+    });
+}
+
 int main() {
     pak::test_all();
 }

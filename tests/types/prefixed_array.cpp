@@ -152,6 +152,36 @@ constexpr auto test_container_too_large_error() -> void {
         .is(pak::error::array_too_large_for_prefix{});
 }
 
+[[=pak::test.exclude_consteval()]]
+auto test_flat_map() -> void {
+    static constexpr auto Map = [:
+        pak::paired(pak::uint8, pak::uint8)[pak::uint16]
+            .with_container(^^std::flat_map)
+            .constant()
+    :];
+
+    using Pair = std::pair<std::uint_least8_t, std::uint_least8_t>;
+
+    pak::test_data_type(Map, {
+        {{}, pak::bytes{0x00, 0x00}},
+
+        {
+            {
+                Pair{1, 2},
+                Pair{3, 4}
+            },
+
+            pak::bytes{
+                0x02, 0x00,
+                0x01, 0x02,
+                0x03, 0x04
+            }
+        }
+    }).with_info({
+        .static_size = std::nullopt
+    });
+}
+
 int main() {
     pak::test_all();
 }
