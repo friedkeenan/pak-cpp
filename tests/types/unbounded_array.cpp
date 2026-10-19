@@ -97,8 +97,8 @@ constexpr auto test_incomplete_element_error() -> void {
         });
 }
 
-[[=pak::test.exclude_consteval()]]
-auto test_flat_map() -> void {
+[[=pak::test]]
+constexpr auto test_flat_map() -> void {
     static constexpr auto Map = [:
         pak::paired(pak::uint8, pak::uint8)[]
             .with_container(^^std::flat_map)
