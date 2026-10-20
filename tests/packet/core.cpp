@@ -264,6 +264,14 @@ constexpr auto test_construct_packet() -> void {
     pak::expect(list_initialized.field_two == 666);
 }
 
+[[=pak::test]]
+constexpr auto test_default_construct_packet() -> void {
+    const auto packet = pak::packet<basic_packet>();
+
+    pak::expect(packet.field_one == 0);
+    pak::expect(packet.field_two == 0);
+}
+
 [[=pak::test.exclude_runtime()]]
 consteval auto test_data_types() -> void {
     const auto data_types = pak::packet<basic_packet>::data_types();

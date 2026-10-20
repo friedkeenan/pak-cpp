@@ -19,9 +19,9 @@ namespace def {
 constexpr auto test_collect_packets() -> void {
     static constexpr auto packets = [: pak::collect_packets(^^def) :];
 
-    const auto empty_packet = packets.empty_packet({});
+    const auto empty_packet = packets.empty_packet();
 
-    pak::expect(empty_packet == pak::packet<def::empty_packet>({}));
+    pak::expect(empty_packet == pak::packet<def::empty_packet>());
 
     const auto basic_packet = packets.basic_packet({
         .field_one = 42,

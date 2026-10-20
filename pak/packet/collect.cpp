@@ -93,6 +93,10 @@ namespace pak {
         static constexpr auto operator ()(impl::packet_aggregate<Definition> aggregate) -> value_type {
             return value_type(std::move(aggregate));
         }
+
+        static constexpr auto operator ()() -> value_type {
+            return {};
+        }
     };
 
     namespace impl {
