@@ -47,10 +47,6 @@ function (pak_test target)
     target_link_libraries(test_${escaped_target} pak_test_lib)
     pak_add_warnings(test_${escaped_target})
 
-    set_target_properties(test_${escaped_target} PROPERTIES
-        CXX_MODULE_STD ON
-    )
-
     add_test(NAME ${target}
         COMMAND test_${escaped_target}
 
@@ -65,7 +61,6 @@ function (pak_test target)
     pak_add_warnings(test_${escaped_target}_r)
 
     set_target_properties(test_${escaped_target}_r PROPERTIES
-        CXX_MODULE_STD   ON
         EXCLUDE_FROM_ALL ON
     )
 

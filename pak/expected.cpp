@@ -1487,9 +1487,37 @@ namespace pak {
             return std::move(self).with_added_errors_from({expected_type});
         }
 
+        template<std::meta::reflection_range R = std::initializer_list<std::meta::info>>
+        consteval auto with_added_errors_in(this expected_rebinder &&self, R &&scopes) -> expected_rebinder && {
+            return std::move(self)
+                .with_added_errors(
+                    scopes
+                        | std::views::transform([](auto scope) {
+                            if (not is_namespace(scope) and not is_class_type(scope) and not is_union_type(scope)) {
+                                pak::const_error(
+                                    "Provided reflection is not a scope",
+
+                                    {scope}
+                                );
+                            }
+
+                            return members_of(scope, std::meta::access_context::unprivileged());
+                        })
+                        | std::views::join
+                        | std::views::filter([](auto entity) {
+                            return is_type(entity) and impl::satisfies(^^impl::error_for_expected, {entity});
+                        })
+                );
+        }
+
+        consteval auto with_added_errors_in(this expected_rebinder &&self, const std::meta::info scope) -> expected_rebinder && {
+            return std::move(self).with_added_errors_in({scope});
+        }
+
         template<std::predicate<const std::meta::info &> Predicate>
+        requires (std::movable<Predicate>)
         consteval auto without_errors(this expected_rebinder &&self, Predicate predicate) -> expected_rebinder && {
-            std::erase_if(self._error_types, predicate);
+            std::erase_if(self._error_types, std::move(predicate));
 
             return std::move(self);
         }

@@ -2035,6 +2035,22 @@ constexpr auto test_subsuming_error_constructor() -> void {
     pak::expect(subsumed.error_unchecked().try_get(pak::index<1>) == 42);
 }
 
+namespace error_namespace {
+
+    struct error {};
+
+    constexpr int not_an_error = 0;
+
+    using duplicate = error;
+
+}
+
+struct error_type {
+    struct error {};
+
+    int not_an_error = 0;
+};
+
 [[=pak::test.exclude_runtime()]]
 consteval auto test_expected_rebinder() -> void {
     const auto result = pak::expected_rebinder(^^pak::expected<int, char>)
@@ -2059,10 +2075,22 @@ consteval auto test_expected_rebinder() -> void {
             ^^pak::expected<void, int>,
             ^^pak::expected<void, unsigned int, long>
         })
+        .with_added_errors_in(^^error_namespace)
+        .with_added_errors_in({
+            ^^error_namespace,
+            ^^error_type
+        })
         .build();
 
-    pak::expect(result == ^^pak::expected<
-        short, int, short, unsigned char, unsigned int, unsigned long, long
+    pak::expect(result == ^^pak::expected<short,
+        int,
+        short,
+        unsigned char,
+        unsigned int,
+        unsigned long,
+        long,
+        error_namespace::error,
+        error_type::error
     >);
 }
 

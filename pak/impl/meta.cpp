@@ -9,20 +9,20 @@ namespace pak::impl {
     template<std::meta::reflection_range R = std::initializer_list<std::meta::info>>
     requires (std::ranges::forward_range<R>)
     consteval auto satisfies(const std::meta::info predicate, R &&args) -> bool {
-        if (not can_substitute(predicate, args)) {
-            auto error_args = std::vector{predicate};
+        auto collected_args = std::vector(std::from_range, std::forward<R>(args));
 
-            error_args.append_range(std::forward<R>(args));
+        if (not can_substitute(predicate, collected_args)) {
+            collected_args.insert(collected_args.begin(), predicate);
 
             pak::const_error(
                 "Provided arguments were unsuitable for the predicate",
 
-                error_args
+                collected_args
             );
         }
 
         return extract<bool>(
-            substitute(predicate, std::forward<R>(args))
+            substitute(predicate, collected_args)
         );
     }
 
