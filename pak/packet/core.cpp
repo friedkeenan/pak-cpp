@@ -584,7 +584,7 @@ namespace pak {
                     );
                 }
 
-                return pak::expected_rebinder(^^pak::expected<packet<Definition>>)
+                return pak::expected_rebinder(^^pak::expected<pak::packet<Definition>>)
                     .with_added_errors_from(
                         data_types()
                             | std::views::transform([&](auto type) {
@@ -616,7 +616,7 @@ namespace pak {
                 using Result = [: unpack_result(^^R) :];
 
                 if constexpr (sizeof...(progress) == data_types().size()) {
-                    return Result(packet<Definition>({
+                    return Result(pak::packet<Definition>({
                         std::forward<decltype(progress)>(progress)...
                     }));
                 } else {
@@ -664,7 +664,7 @@ namespace pak {
             template<typename F>
             requires (std::constructible_from<std::decay_t<F>, F>)
             static constexpr auto overload(F &&callable) -> auto {
-                return impl::packet_overload<packet<Definition>, std::decay_t<F>>{
+                return impl::packet_overload<pak::packet<Definition>, std::decay_t<F>>{
                     std::forward<F>(callable)
                 };
             }
