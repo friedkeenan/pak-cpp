@@ -24,13 +24,24 @@ consteval auto test_from_char_array() -> void {
     pak::expect(view.c_str() == intermediate_null + 0);
 }
 
+[[=pak::test.exclude_runtime()]]
+consteval auto test_from_string_literal() -> void {
+    const char *literal = "Original string";
+
+    const pak::zstring view = literal;
+
+    pak::expect(view.c_str() == literal);
+}
+
 [[=pak::test]]
 constexpr auto test_from_unsafe_length() -> void {
-    const char *original = "Original string";
+    const char original[] = "Original string";
 
-    const auto view = pak::zstring(pak::unsafe_length, original);
+    const char *decayed = original;
 
-    pak::expect(view.c_str() == original);
+    const auto view = pak::zstring(pak::unsafe_length, decayed);
+
+    pak::expect(view.c_str() == original + 0);
 }
 
 [[=pak::test]]
