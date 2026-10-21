@@ -164,6 +164,12 @@ consteval auto test_not_is_packet_definition() -> void {
 
     pak::expect(not pak::is_packet_definition(^^inheriting_mixin_packet));
 
+    struct field_mixin_packet {
+        pak::field mixin = pak::uint8;
+    };
+
+    pak::expect(not pak::is_packet_definition(^^field_mixin_packet));
+
     struct has_invalid_nested_packet {
         struct invalid_nested_packet {
             int x;

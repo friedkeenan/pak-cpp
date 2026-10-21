@@ -118,17 +118,17 @@ namespace pak {
                 return false;
             }
 
-            if (not is_nonstatic_data_member(member)) {
-                if (is_function(member) and not is_user_declared(member)) {
+            if (has_identifier(member) and identifier_of(member) == "mixin") {
+                if (impl::is_packet_mixin(member, type)) {
                     continue;
                 }
 
-                if (has_identifier(member) and identifier_of(member) == "mixin") {
-                    if (impl::is_packet_mixin(member, type)) {
-                        continue;
-                    }
+                return false;
+            }
 
-                    return false;
+            if (not is_nonstatic_data_member(member)) {
+                if (is_function(member) and not is_user_declared(member)) {
+                    continue;
                 }
 
                 if (pak::is_packet_definition(member)) {
