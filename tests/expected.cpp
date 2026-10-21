@@ -2003,6 +2003,33 @@ constexpr auto test_subsuming_constructor_void() -> void {
 }
 
 [[=pak::test]]
+constexpr auto test_subsuming_constructor_implicit() -> void {
+    pak::expected<char, int> source = 'a';
+
+    pak::expected<int, char, int> subsumed = source;
+
+    pak::expect(subsumed.has_value());
+    pak::expect(*subsumed == int{'a'});
+
+    subsumed = std::move(source);
+
+    pak::expect(subsumed.has_value());
+    pak::expect(*subsumed == int{'a'});
+
+    source = std::unexpected(666);
+
+    subsumed = source;
+
+    pak::expect(subsumed.has_error());
+    pak::expect(subsumed.error_unchecked().try_get(pak::index<1>) == 666);
+
+    subsumed = std::move(source);
+
+    pak::expect(subsumed.has_error());
+    pak::expect(subsumed.error_unchecked().try_get(pak::index<1>) == 666);
+}
+
+[[=pak::test]]
 constexpr auto test_subsuming_error_constructor() -> void {
     using NewResult = pak::expected<int, char, int>;
 
@@ -2033,6 +2060,16 @@ constexpr auto test_subsuming_error_constructor() -> void {
 
     pak::expect(subsumed.has_error());
     pak::expect(subsumed.error_unchecked().try_get(pak::index<1>) == 42);
+}
+
+[[=pak::test]]
+constexpr auto test_subsuming_error_constructor_implicit() -> void {
+    pak::expected<void, char> source = std::unexpected('a');
+
+    pak::expected<int, char, int> subsumed = {pak::subsume_error, std::move(source)};
+
+    pak::expect(subsumed.has_error());
+    pak::expect(subsumed.error_unchecked().try_get(pak::index<0>) == 'a');
 }
 
 namespace error_namespace {

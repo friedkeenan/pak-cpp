@@ -295,13 +295,6 @@ namespace pak {
         concept expected_can_subsume = []() {
             using Value = Expected::value_type;
 
-            static constexpr auto [...Errors] = [:
-                std::meta::reflect_constant_array(
-                    template_arguments_of(^^Expected)
-                        | std::views::drop(1)
-                )
-            :];
-
             using UnqualifiedOtherExpected = std::remove_cvref_t<OtherExpected>;
 
             using OtherValue = decltype(*std::declval<OtherExpected>());
@@ -342,6 +335,20 @@ namespace pak {
                     return false;
                 }
             }
+
+            /*
+                NOTE: GCC has a bug and can emit
+                a warning for an unused structured
+                binding declaration in the case
+                that there are zero errors.
+            */
+            [[maybe_unused]]
+            static constexpr auto [...Errors] = [:
+                std::meta::reflect_constant_array(
+                    template_arguments_of(^^Expected)
+                        | std::views::drop(1)
+                )
+            :];
 
             return not (
                 impl::constructible_from_any_value_category<
@@ -597,7 +604,14 @@ namespace pak {
                 expected
             >
         )
-        constexpr explicit expected(const expected<OtherValue, OtherErrors...> &other)
+        constexpr
+        explicit(
+            not std::convertible_to<
+                Value,
+                decltype(*std::declval<const expected<OtherValue, OtherErrors...> &>())
+            >
+        )
+        expected(const expected<OtherValue, OtherErrors...> &other)
         :
             _storage(other._storage.visit_index([&](auto index) {
                 if constexpr (index == 0) {
@@ -634,7 +648,14 @@ namespace pak {
                 expected
             >
         )
-        constexpr explicit expected(expected<OtherValue, OtherErrors...> &&other)
+        constexpr
+        explicit(
+            not std::convertible_to<
+                Value,
+                decltype(*std::declval<expected<OtherValue, OtherErrors...>>())
+            >
+        )
+        expected(expected<OtherValue, OtherErrors...> &&other)
         :
             _storage(other._storage.visit_index([&](auto index) {
                 if constexpr (index == 0) {
@@ -677,7 +698,7 @@ namespace pak {
         */
         template<typename OtherValue, typename... OtherErrors>
         requires (impl::can_subsume_errors<expected>({^^OtherErrors...}))
-        constexpr explicit expected(pak::subsume_error_t, expected<OtherValue, OtherErrors...> &&other)
+        constexpr expected(pak::subsume_error_t, expected<OtherValue, OtherErrors...> &&other)
             PAK_PRE(other.has_error())
         :
             _storage(other._storage.visit_index([&](auto index) -> _storage_t {
