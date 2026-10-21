@@ -1572,7 +1572,7 @@ namespace pak {
             }())
         {}
 
-        template<std::convertible_to<T> Other>
+        template<impl::variant_convertible_to<T> Other>
         requires (
             impl::variant_constructible_from<T, Other>
 
