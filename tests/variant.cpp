@@ -422,14 +422,23 @@ constexpr auto test_conversion_availability() -> void {
         explicit(false) operator int(this converting_type);
     };
 
-    static_assert(std::convertible_to<converting_type,      pak::variant<int>>);
+    static_assert(std::convertible_to<converting_type, pak::variant<int>>);
     static_assert(std::assignable_from<pak::variant<int> &, converting_type>);
 
-    static_assert(std::convertible_to<converting_type,            pak::variant<int, char>>);
+    static_assert(std::convertible_to<converting_type, pak::variant<int, char>>);
     static_assert(std::assignable_from<pak::variant<int, char> &, converting_type>);
 
-    static_assert(not std::convertible_to<converting_type,           pak::variant<int, int>>);
+    /* The conversion index would be ambiguous. */
+    static_assert(not std::convertible_to<converting_type, pak::variant<int, int>>);
     static_assert(not std::assignable_from<pak::variant<int, int> &, converting_type>);
+
+    /* The conversion would be narrowing. */
+    static_assert(not std::convertible_to<int, pak::variant<unsigned int>>);
+    static_assert(not std::assignable_from<pak::variant<unsigned int> &, int>);
+
+    /* Either conversion would be narrowing. */
+    static_assert(not std::convertible_to<int, pak::variant<unsigned int, unsigned long>>);
+    static_assert(not std::assignable_from<pak::variant<unsigned int, unsigned long> &, int>);
 }
 
 struct converting_from_temporary {
