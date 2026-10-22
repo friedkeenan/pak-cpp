@@ -14,7 +14,10 @@ namespace pak {
 
     export constexpr inline auto unsafe_length = pak::unsafe_length_t{};
 
-    /* TODO: Replace this with 'std::cstring_view' if that ever gets standardized (P3655). */
+    /*
+        TODO: Consider if this still makes sense with
+        'std::cstring_view' if that gets standardized (P3655).
+    */
     export struct zstring {
         const char *_str;
 
