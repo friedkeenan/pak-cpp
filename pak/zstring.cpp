@@ -47,12 +47,10 @@ namespace pak {
         */
         template<std::size_t N>
         consteval explicit(false) zstring(const char (&str)[N]) {
-            for (const auto c : str) {
-                if (c == '\0') {
-                    this->_str = str;
+            if (std::ranges::contains(str, '\0')) {
+                this->_str = str;
 
-                    return;
-                }
+                return;
             }
 
             pak::const_error(
