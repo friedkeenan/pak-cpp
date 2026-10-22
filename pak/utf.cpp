@@ -51,7 +51,7 @@ namespace pak {
         };
 
         struct utf8_continuation_info {
-            std::uint_least8_t remaining_units;
+            std::size_t remaining_units;
 
             impl::utf8_continuation_range range = {};
 
@@ -186,14 +186,19 @@ namespace pak {
 
                 auto info = impl::utf8_continuation_info::from_leading(code_unit);
 
-                if (not info.is_valid() or i + info.remaining_units >= str.size()) {
+                /* We use a saturating add to avoid a potential overflow. */
+                const auto last_index = std::saturating_add(
+                    i, info.remaining_units
+                );
+
+                if (not info.is_valid() or last_index >= str.size()) {
                     return std::unexpected(error::invalid_utf_sequence{
                         .position = i
                     });
                 }
 
-                for (const auto trailing_index : std::views::indices(info.remaining_units)) {
-                    if (not info.range.check_and_advance(str[i + 1 + trailing_index])) {
+                for (const auto trailing_index : std::views::iota(i + 1, last_index + 1)) {
+                    if (not info.range.check_and_advance(str[trailing_index])) {
                         return std::unexpected(error::invalid_utf_sequence{
                             .position = i
                         });
