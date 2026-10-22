@@ -61,9 +61,4 @@ namespace pak {
         error_fn();
     }
 
-    export [[noreturn]]
-    consteval auto const_error(std::string_view what) -> void {
-        pak::const_error(what, {});
-    }
-
 }
