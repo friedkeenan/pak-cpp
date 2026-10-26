@@ -123,10 +123,10 @@ namespace pak {
         which adhere to the ISO/IEC 60559 standard,
         which defines the binary representation
         of floating-point values. And so we use
-        those types instead of the standard ones,
+        those types instead of the standard ones.
 
-        Those types are only conditionally-supported,
-        though, so we can only conditionally-define them.
+        Those types are only conditionally supported,
+        though, so we can only conditionally define them.
         That prevents us from being able to reliably
         use them across the rest of our library,
         but that should be fine and that conditional
