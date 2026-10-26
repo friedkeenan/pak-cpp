@@ -43,8 +43,12 @@ namespace pak {
                     and code_unit <= self.last
                 );
 
-                self.first = 0x80;
-                self.last  = 0xBF;
+                /*
+                    Only the initial continuation
+                    range can have an allowed interval
+                    other than the default interval.
+                */
+                self = {};
 
                 return valid;
             }
