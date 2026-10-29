@@ -58,6 +58,53 @@ namespace pak {
             }
         };
 
+        /*
+            This is an extended version of
+            'std::saturating_cast' which
+            works for integer-like types,
+            which we need in order to work
+            with any iterator's difference type.
+        */
+        template<typename T>
+        constexpr auto saturated_size(const std::size_t size) -> T {
+            if constexpr (std::integral<T>) {
+                /*
+                    Character types are integer-like types,
+                    but cannot be passed to 'std::saturating_cast'.
+                */
+                using Underlying = [: impl::underlying_integer_of(^^T) :];
+
+                return static_cast<T>(
+                    std::saturating_cast<Underlying>(size)
+                );
+            } else {
+                /*
+                    NOTE: According to the C++26 standard,
+                    any integer-class type must be wider
+                    than all integral types, and since
+                    'std::size_t' is required to be an
+                    integral type, then any 'std::size_t'
+                    value would fit in an integer-class
+                    type, even if it were signed.
+
+                    However, this will no longer be true
+                    when '_BitInt' types get standardized,
+                    as they will be integral types, but
+                    will be able to be wider than the
+                    integer-class types which already exist.
+
+                    And so we future-proof this here by
+                    checking the maximum, even though
+                    in standard C++26, we wouldn't have to.
+                */
+                if (size < std::numeric_limits<T>::max()) {
+                    return std::numeric_limits<T>::max();
+                }
+
+                return static_cast<T>(size);
+            }
+        }
+
     }
 
     export template<pak::byte_iterator Iter, std::sentinel_for<Iter> Sentinel = Iter>
@@ -94,12 +141,7 @@ namespace pak {
         constexpr auto read_exactly_impl(this range_reader &self, const std::span<pak::byte> output) -> pak::expected<void, error::partial_read> {
             using difference_type = std::iter_difference_t<Iter>;
 
-            /*
-                NOTE: This is ill-formed if 'difference_type' is an integer-like class type.
-
-                TODO: Use a custom function in that case?
-            */
-            const auto output_size = std::saturating_cast<difference_type>(output.size());
+            const auto output_size = impl::saturated_size<difference_type>(output.size());
 
             auto copy_result = std::ranges::copy(
                 std::counted_iterator(self._range.begin(), output_size),
@@ -122,7 +164,7 @@ namespace pak {
                     how much we did manage to read.
                 */
                 return std::unexpected(error::partial_read{
-                    static_cast<std::size_t>(
+                    .num_bytes_read = static_cast<std::size_t>(
                         /*
                             NOTE: The yielded 'out' iterator
                             will always be '>= output.begin()'.
