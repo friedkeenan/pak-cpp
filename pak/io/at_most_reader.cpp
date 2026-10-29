@@ -63,8 +63,8 @@ namespace pak {
                     If there is a 'partial_read' error,
                     then update our max remaining bytes.
                 */
-                read_result.error_unchecked().maybe_visit([&](const auto &error) {
-                    if constexpr (std::same_as<decltype(error), const error::partial_read &>) {
+                read_result.error_unchecked().maybe_visit([&]<typename E>(const E &error) {
+                    if constexpr (std::same_as<E, error::partial_read>) {
                         self._max_remaining -= error.num_bytes_read;
                     }
                 });
