@@ -349,7 +349,7 @@ namespace pak {
         in order to support platforms where
         there may not be an exact-width type.
 
-        TODO: Use '_BitInt' types eventually.
+        TODO: Consider whether we should use '_BitInt' types eventually.
     */
     export constexpr inline auto uint8 = types::integer<std::uint_least8_t, {
         .endian    = std::endian::little,

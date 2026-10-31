@@ -251,8 +251,19 @@ namespace pak {
                                 .name = info.name
 
                                 /*
-                                    TODO: Think about whether it makes
-                                    sense to forward on annotations.
+                                    NOTE: We don't forward on annotations
+                                    of a field in a packet definition
+                                    onto the data member in the packet value.
+
+                                    This is a conservative decision, since
+                                    I'm unsure what usecases there would be
+                                    to forward on the annotations, and whether
+                                    there could be some sort of conflict
+                                    between annotations which make sense for
+                                    the packet definition but not the packet value.
+
+                                    In the case that it does become desirable to
+                                    forward on annotations, that can be added later.
                                 */
                             });
                         })

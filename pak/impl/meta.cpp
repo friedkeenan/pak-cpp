@@ -94,7 +94,7 @@ namespace pak::impl {
     /*
         The standard 'std::make_unsigned' type trait
         does what one would expect for signed and
-        unsigned integer types, thaat being yielding
+        unsigned integer types, that being yielding
         the corresponding unsigned integer type.
 
         However, for character types (and enumeration types),
@@ -122,11 +122,6 @@ namespace pak::impl {
         still dispatch to 'std::make_unsigned'.
 
         We do not care to handle enumeration types.
-
-        TODO: Remove this in the event that it
-        is clarified to me that my understanding
-        here is incorrect, or if a future standard
-        revision alleviates this potential issue.
     */
     consteval auto make_unsigned(const std::meta::info type) -> std::meta::info {
         if (is_enum_type(type)) {

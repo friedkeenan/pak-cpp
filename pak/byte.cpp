@@ -20,6 +20,12 @@ namespace pak {
         explained in the static assert message below.
 
         TODO: Use 'unsigned _BitInt(8)' eventually.
+
+        When changing to a '_BitInt', we should
+        go through and change where we depend on
+        the bit width of a 'pak::byte'. It's
+        important to remember that the bit width
+        of a type is different than its bit size.
     */
     export enum class byte : unsigned char {};
 

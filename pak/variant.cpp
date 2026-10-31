@@ -64,7 +64,12 @@ namespace pak {
 
     namespace impl {
 
-        /* TODO: Would it make more sense to have some 'value_or_ref' struct that the variant could use? */
+        /*
+            NOTE: We could make a 'value_or_ref' class or something
+            that would abstract all the ways that references and
+            values need to be treated differently for a variant,
+            but I don't think it would bring much benefit, if any.
+        */
         consteval auto adapt_for_variant(std::meta::info type) -> std::meta::info {
             /* Lvalue references get converted to their pointer equivalents. */
             if (is_lvalue_reference_type(type)) {
@@ -1011,8 +1016,6 @@ namespace pak {
                 is thrown, we can still end up with a valid state
                 in which we are holding a value.
             */
-
-            /* TODO: Add assumption for precondition? */
 
             /*
                 If exceptions are disabled, then
