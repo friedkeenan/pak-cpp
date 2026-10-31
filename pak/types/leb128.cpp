@@ -295,9 +295,31 @@ namespace pak {
                         if (i >= MaxBytes - 1) {
                             if ((value_bits & SignBitMask) != pak::byte{}) {
                                 static constexpr auto NeededLeadingOnes = (
+                                    8 - (MaxBits % 7)
+                                );
+
+                                static constexpr auto ShiftToCountOnes = (
+                                    /*
+                                        If a byte is more than 8 bits,
+                                        then 'value_bits' will have some
+                                        amount of leading zeros beyond
+                                        the 8-bit bounds, which should
+                                        not be considered by our code.
+
+                                        And so we shift the value bits
+                                        enough so that these leading
+                                        zeros will not interfere.
+                                    */
                                     pak::impl::bit_width_of(underlying_type(^^pak::byte))
 
-                                    - (MaxBits % 7)
+                                    - 8
+
+                                    /*
+                                        A shift by at least one is needed
+                                        because the continue bit would
+                                        interfere with counting the ones.
+                                    */
+                                    + 1
                                 );
 
                                 /*
@@ -306,7 +328,7 @@ namespace pak {
                                     otherwise the *true* value
                                     would fall beyond the max bits.
                                 */
-                                if (std::countl_one(std::to_underlying(value_bits << 1)) < NeededLeadingOnes) {
+                                if (std::countl_one(std::to_underlying(value_bits << ShiftToCountOnes)) < NeededLeadingOnes) {
                                     return Result(std::unexpected(
                                         error::exceeded_integer_range{
                                             .bit_width = MaxBits,
