@@ -709,6 +709,10 @@ namespace pak {
         constexpr auto pack_to_vector(this const packet &self) -> auto {
             auto packed_bytes = std::vector<pak::byte>();
 
+            if constexpr (packet::has_static_size()) {
+                packed_bytes.reserve(packet::static_size());
+            }
+
             auto writer = pak::iterator_writer(std::back_inserter(packed_bytes));
 
             return self.pack(writer).transform([&]() {
