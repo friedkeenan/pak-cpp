@@ -486,7 +486,7 @@ namespace pak {
 
                 impl::error_reporter report_error = {}
             ) -> void {
-                if constexpr (pak::static_sized_data_type<Type>) {
+                if constexpr (Type::has_static_size()) {
                     if (not info.static_size.has_value()) {
                         report_error("The type was expected to not have a static size, but did have one");
                     }
@@ -524,7 +524,7 @@ namespace pak {
                 test_case.report_error("Packed bytes did not equal expected bytes");
             }
 
-            if constexpr (pak::static_sized_data_type<Type>) {
+            if constexpr (Type::has_static_size()) {
                 if (test_case.bytes().size() != type.static_size()) {
                     test_case.report_error("The length of the byte data did not equal the static size of the type");
                 }

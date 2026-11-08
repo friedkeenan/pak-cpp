@@ -36,9 +36,9 @@ namespace pak {
 
             constexpr auto static_size_impl(this const paired &self) -> std::size_t
                 requires (
-                    pak::static_sized_data_type<First>
+                    First::has_static_size()
 
-                    and pak::static_sized_data_type<Second>
+                    and Second::has_static_size()
                 )
             {
                 return self._first.static_size() + self._second.static_size();

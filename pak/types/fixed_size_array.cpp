@@ -25,7 +25,7 @@ namespace pak::types {
 
         constexpr auto static_size_impl(this const fixed_size_array &self) -> std::size_t
             requires (
-                pak::static_sized_data_type<Element>
+                Element::has_static_size()
 
                 or Size <= 0
             )

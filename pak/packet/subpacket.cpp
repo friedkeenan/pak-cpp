@@ -104,7 +104,7 @@ namespace pak {
 
             constexpr auto static_size_impl(this const subpacket_set &self) -> std::size_t
                 requires (
-                    pak::static_sized_data_type<Discriminant>
+                    Discriminant::has_static_size()
 
                     and (pak::packet<Definitions>::has_static_size() and ...)
 

@@ -51,7 +51,7 @@ namespace pak::types {
 
                 and pak::sized_reader<R>
 
-                and pak::static_sized_data_type<Element>
+                and Element::has_static_size()
             ) {
                 const auto expected_size = reader.remaining_bytes() / self._element.static_size();
 

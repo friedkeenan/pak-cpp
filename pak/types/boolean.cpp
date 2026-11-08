@@ -58,7 +58,7 @@ namespace pak {
             }
 
             constexpr auto static_size_impl(this const logical_not &self) -> std::size_t
-                requires (pak::static_sized_data_type<Underlying>)
+                requires (Underlying::has_static_size())
             {
                 return self._underlying.static_size();
             }

@@ -56,11 +56,6 @@ namespace pak {
         }
     );
 
-    export template<typename T>
-    concept static_sized_data_type = pak::data_type<T> and requires(const T &type) {
-        { type.static_size_impl() } -> std::same_as<std::size_t>;
-    };
-
     namespace types {
 
         /* Forward declare. */
@@ -107,8 +102,11 @@ namespace pak {
             )
         );
 
-        template<pak::static_sized_data_type auto Type>
-        constexpr inline auto static_size = Type.static_size();
+        template<typename DataType>
+        constexpr inline bool has_static_size = DataType::has_static_size();
+
+        template<auto DataType>
+        constexpr inline auto static_size = DataType.static_size();
 
         template<auto Array, std::meta::info Container>
         constexpr inline auto with_container = Array.with_container(Container);
@@ -170,7 +168,7 @@ namespace pak {
         }
 
         consteval auto has_static_size(this const proto_type self) -> bool {
-            return impl::satisfies(^^pak::static_sized_data_type, {
+            return impl::satisfies(^^impl::has_static_size, {
                 self.type_of()
             });
         }
@@ -383,8 +381,16 @@ namespace pak {
             return self.pack_impl(writer, value);
         }
 
+        static consteval auto has_static_size() -> bool
+            requires (pak::data_type<Derived>)
+        {
+            return requires(const Derived &derived) {
+                { derived.static_size_impl() } -> std::same_as<std::size_t>;
+            };
+        }
+
         constexpr auto static_size(this const Derived &self) -> std::size_t
-            requires (pak::static_sized_data_type<Derived>)
+            requires (pak::data_type<Derived> and has_static_size())
         {
             return self.static_size_impl();
         }
