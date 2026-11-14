@@ -7,10 +7,6 @@ target_link_libraries(pak_test_lib PUBLIC pak::pak)
 target_link_libraries(pak_test_lib PRIVATE fmt::fmt)
 target_compile_definitions(pak_test_lib PUBLIC PAK_TEST_CONSTEVAL=1)
 
-set_target_properties(pak_test_lib PROPERTIES
-    CXX_MODULE_STD ON
-)
-
 # Suffixed '_r' only for runtime tests.
 #
 # Two different precompiled headers are needed
@@ -22,7 +18,6 @@ target_link_libraries(pak_test_lib_r PRIVATE fmt::fmt)
 target_compile_definitions(pak_test_lib_r PUBLIC PAK_TEST_CONSTEVAL=0)
 
 set_target_properties(pak_test_lib_r PROPERTIES
-    CXX_MODULE_STD   ON
     EXCLUDE_FROM_ALL ON
 )
 

@@ -7,10 +7,6 @@ target_compile_features(pak PUBLIC
 
 target_compile_options(pak PUBLIC -freflection)
 
-set_target_properties(pak PROPERTIES
-    CXX_MODULE_STD ON
-)
-
 pak_add_warnings(pak)
 
 target_sources(pak
