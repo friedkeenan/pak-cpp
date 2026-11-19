@@ -54,6 +54,8 @@ namespace pak::impl {
     /*
         NOTE: GCC's std module exports 'std::basic_string'
         as a using declaration, which makes us unable to reflect it.
+
+        This will likely be resolved by P4466.
     */
     template<typename T>
     using string_proxy = std::basic_string<T>;

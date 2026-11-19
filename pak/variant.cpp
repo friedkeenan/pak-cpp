@@ -1,6 +1,6 @@
 module;
 
-#include <pak/defines.hpp>
+#include <pak/impl/defines.hpp>
 
 export module pak:variant;
 

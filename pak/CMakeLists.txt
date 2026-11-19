@@ -1,4 +1,4 @@
-add_library(pak)
+add_library(pak OBJECT)
 add_library(pak::pak ALIAS pak)
 
 target_compile_features(pak PUBLIC
@@ -14,7 +14,7 @@ target_sources(pak
     BASE_DIRS ..
     FILES
 
-        defines.hpp
+        impl/defines.hpp
 
     PUBLIC FILE_SET CXX_MODULES
     FILES
@@ -76,3 +76,60 @@ target_sources(pak
         impl/meta.cpp
         impl/recursive_union.cpp
 )
+
+if (${PAK_INSTALL})
+
+    include(GNUInstallDirs)
+    include(CMakePackageConfigHelpers)
+
+    install(TARGETS pak
+        EXPORT pak_targets
+
+        FILE_SET CXX_MODULES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/pak
+
+        FILE_SET HEADERS
+
+        COMPONENT Development
+    )
+
+    install(EXPORT pak_targets
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/pak
+
+        NAMESPACE pak::
+
+        FILE pak-config.cmake
+
+        COMPONENT Development
+    )
+
+    write_basic_package_version_file(
+        ${CMAKE_CURRENT_BINARY_DIR}/pak-config-version.cmake
+
+        COMPATIBILITY ExactVersion
+    )
+
+    install(
+        FILES ${CMAKE_CURRENT_BINARY_DIR}/pak-config-version.cmake
+
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/pak
+    )
+
+    # TODO: Module files don't seem to get included with CPS here.
+    #
+    # install(PACKAGE_INFO pak
+    #     EXPORT pak_targets
+
+    #     COMPONENT Development
+
+    #     LICENSE ISC
+    # )
+
+    install(
+        FILES ../LICENSE ../README.md
+
+        TYPE DOC
+
+        COMPONENT Documentation
+    )
+
+endif ()

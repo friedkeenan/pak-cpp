@@ -1,7 +1,7 @@
 find_package(fmt REQUIRED)
 
 # Both consteval and runtime tests.
-add_library(pak_test_lib)
+add_library(pak_test_lib OBJECT)
 target_sources(pak_test_lib PUBLIC FILE_SET CXX_MODULES FILES pak_test.cpp)
 target_link_libraries(pak_test_lib PUBLIC pak::pak)
 target_link_libraries(pak_test_lib PRIVATE fmt::fmt)
@@ -11,7 +11,7 @@ target_compile_definitions(pak_test_lib PUBLIC PAK_TEST_CONSTEVAL=1)
 #
 # Two different precompiled headers are needed
 # for this, and thus two different libraries.
-add_library(pak_test_lib_r)
+add_library(pak_test_lib_r OBJECT)
 target_sources(pak_test_lib_r PUBLIC FILE_SET CXX_MODULES FILES pak_test.cpp)
 target_link_libraries(pak_test_lib_r PUBLIC pak::pak)
 target_link_libraries(pak_test_lib_r PRIVATE fmt::fmt)
