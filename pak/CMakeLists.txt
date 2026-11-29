@@ -10,7 +10,7 @@ target_compile_options(pak PUBLIC -freflection)
 pak_add_warnings(pak)
 
 target_sources(pak
-    PRIVATE FILE_SET HEADERS
+    PUBLIC FILE_SET HEADERS
     BASE_DIRS ..
     FILES
 
