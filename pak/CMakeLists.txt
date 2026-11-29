@@ -114,15 +114,15 @@ if (${PAK_INSTALL})
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/pak
     )
 
-    # TODO: Module files don't seem to get included with CPS here.
-    #
-    # install(PACKAGE_INFO pak
-    #     EXPORT pak_targets
+    install(PACKAGE_INFO pak
+        EXPORT pak_targets
 
-    #     COMPONENT Development
+        CXX_MODULES_DIRECTORY .
 
-    #     LICENSE ISC
-    # )
+        COMPONENT Development
+
+        LICENSE ISC
+    )
 
     install(
         FILES ../LICENSE ../README.md
