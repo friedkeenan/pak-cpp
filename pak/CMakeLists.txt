@@ -117,7 +117,7 @@ if (${PAK_INSTALL})
     install(PACKAGE_INFO pak
         EXPORT pak_targets
 
-        CXX_MODULES_DIRECTORY .
+        CXX_MODULES_DIRECTORY modules
 
         COMPONENT Development
 
