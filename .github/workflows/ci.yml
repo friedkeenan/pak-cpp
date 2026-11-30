@@ -52,7 +52,7 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Configure CMake
-        run: cmake -B "$GITHUB_WORKSPACE/build" -S "$GITHUB_WORKSPACE" -G Ninja -DCMAKE_BUILD_TYPE=${{matrix.build_type}} -DCMAKE_CXX_FLAGS=${{matrix.cxx_flags}}
+        run: cmake -B "$GITHUB_WORKSPACE/build" -S "$GITHUB_WORKSPACE" -G Ninja -DCMAKE_BUILD_TYPE=${{matrix.build_type}} "-DCMAKE_CXX_FLAGS=${{matrix.cxx_flags}}"
 
       - name: Build all
         run: cmake --build "$GITHUB_WORKSPACE/build"
