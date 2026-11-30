@@ -40,13 +40,15 @@ jobs:
         cxx_flags: ["", "-fno-exceptions -fno-rtti"]
 
     steps:
+      - name: Install CMake and Ninja
+        uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: ^4.5
+
       - name: Install build dependencies
         run: |
           apt-get update
-          apt-get install -y \
-            cmake \
-            ninja-build \
-            libfmt-dev
+          apt-get install -y libfmt-dev
 
       - name: Checkout the repository
         uses: actions/checkout@v6
