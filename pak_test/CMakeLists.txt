@@ -36,7 +36,6 @@ function (pak_test target)
     string(REPLACE "/" "_" escaped_target ${target})
 
     cmake_path(GET target PARENT_PATH test_directory)
-    cmake_path(GET target FILENAME    test_name)
 
     # Both consteval and runtime tests.
     add_executable(test_${escaped_target} ${target}.cpp)
@@ -44,8 +43,7 @@ function (pak_test target)
     pak_add_warnings(test_${escaped_target})
 
     set_target_properties(test_${escaped_target} PROPERTIES
-        RUNTIME_OUTPUT_DIRECTORY "${test_directory}"
-        OUTPUT_NAME              ${test_name}
+        OUTPUT_NAME ${target}
     )
 
     add_test(NAME ${target}
@@ -64,8 +62,7 @@ function (pak_test target)
     set_target_properties(test_${escaped_target}_r PROPERTIES
         EXCLUDE_FROM_ALL ON
 
-        RUNTIME_OUTPUT_DIRECTORY "${test_directory}"
-        OUTPUT_NAME              ${test_name}_r
+        OUTPUT_NAME ${target}_r
     )
 
     add_test(NAME ${target}_r
