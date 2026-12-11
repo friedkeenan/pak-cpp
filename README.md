@@ -212,6 +212,7 @@ Much to my own dismay, Pak-CPP still has a few missing features. Included in tho
 - Documentation
     - I'm presently unaware of any automatic docs-generating tool that is able to handle C++26 reflection, let alone other cutting-edge features and syntax that Pak-CPP utilizes. If there is such a tool, please let me know about it so that I could generate reference docs at least.
     - Tutorial docs are also very important, but I am not a web developer and I would need to look a lot deeper into all the options for this.
+    - In the meantime, examples can be found under the [`examples`](examples) directory.
 - Fuzz Testing
     - This is likely more manageable to achieve than documentation, and likely more critical as well, but I've put it off because none of the options that I saw for fuzz testing with GCC looked immediately appealing to me. My hope is that when this project is able to support Clang as well, then this situation will be improved.
     - This project is still highly tested with unit tests, which are executed at both compile-time and runtime.
