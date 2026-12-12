@@ -196,7 +196,9 @@ namespace pak::impl {
 
 template<typename Definition>
 requires (
-    std::ranges::all_of(
+    has_identifier(^^Definition)
+
+    and std::ranges::all_of(
         pak::packet<Definition>::data_types(),
         pak::impl::has_formattable_value_type
     )
