@@ -29,6 +29,8 @@ target_sources(pak
 
         expected.cpp
 
+        format.cpp
+
         io/at_most_reader.cpp
         io/file_common.cpp
         io/file_reader.cpp

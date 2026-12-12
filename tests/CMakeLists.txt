@@ -2,6 +2,8 @@ pak_test(byte)
 
 pak_test(expected)
 
+pak_test(format)
+
 pak_test(io/at_most_reader)
 pak_test(io/file_reader)
 pak_test(io/file_writer)
