@@ -98,6 +98,24 @@ constexpr auto test_complement() -> void {
 
 #endif
 
+/* TODO: Include consteval when a constexpr 'std::format' is available. */
+[[=pak::test.exclude_consteval()]]
+auto test_format() -> void {
+    /* NOTE: Only 'char' and 'wchar_t' are supported by 'std::format' in C++26. */
+
+    pak::expect(std::format("{}", pak::byte{0x00}) == "00");
+    pak::expect(std::format("{}", pak::byte{0x01}) == "01");
+    pak::expect(std::format("{}", pak::byte{0x0A}) == "0A");
+    pak::expect(std::format("{}", pak::byte{0xA0}) == "A0");
+    pak::expect(std::format("{}", pak::byte{0xAB}) == "AB");
+
+    pak::expect(std::format(L"{}", pak::byte{0x00}) == L"00");
+    pak::expect(std::format(L"{}", pak::byte{0x01}) == L"01");
+    pak::expect(std::format(L"{}", pak::byte{0x0A}) == L"0A");
+    pak::expect(std::format(L"{}", pak::byte{0xA0}) == L"A0");
+    pak::expect(std::format(L"{}", pak::byte{0xAB}) == L"AB");
+}
+
 int main() {
     pak::test_all();
 }
