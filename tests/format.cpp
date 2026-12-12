@@ -114,7 +114,7 @@ auto test_packet_nonempty_specifier() -> void {
     #else
 
     /* The format specifier is ignored. */
-    pak::expect(std::format("{:02}", pak::packet<empty_packet>) == "empty_packet{}");
+    pak::expect(std::format("{:02}", pak::packet<empty_packet>()) == "empty_packet{}");
 
     #endif
 }
