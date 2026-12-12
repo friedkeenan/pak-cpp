@@ -36,6 +36,43 @@ namespace pak::impl {
         );
     }
 
+    template<typename FmtCtx>
+    constexpr auto format_hex_prefix(FmtCtx &ctx) -> FmtCtx::iterator {
+        auto it = ctx.out();
+
+        if constexpr (std::same_as<typename FmtCtx::char_type, char>) {
+            *it = '0';
+        } else if constexpr (std::same_as<typename FmtCtx::char_type, char8_t>) {
+            *it = u8'0';
+        } else if constexpr (std::same_as<typename FmtCtx::char_type, char16_t>) {
+            *it = u'0';
+        } else if constexpr (std::same_as<typename FmtCtx::char_type, char32_t>) {
+            *it = U'0';
+        } else if constexpr (std::same_as<typename FmtCtx::char_type, wchar_t>) {
+            *it = L'0';
+        } else {
+            static_assert(false, "Provided character type is not able to format a 'pak::byte'");
+        }
+
+        ++it;
+
+        if constexpr (std::same_as<typename FmtCtx::char_type, char>) {
+            *it = 'x';
+        } else if constexpr (std::same_as<typename FmtCtx::char_type, char8_t>) {
+            *it = u8'x';
+        } else if constexpr (std::same_as<typename FmtCtx::char_type, char16_t>) {
+            *it = u'x';
+        } else if constexpr (std::same_as<typename FmtCtx::char_type, char32_t>) {
+            *it = U'x';
+        } else if constexpr (std::same_as<typename FmtCtx::char_type, wchar_t>) {
+            *it = L'x';
+        }
+
+        ++it;
+
+        return it;
+    }
+
     consteval auto format_specifier_end(std::meta::info char_type) -> std::meta::info {
         char_type = dealias(char_type);
 
@@ -66,10 +103,10 @@ namespace pak::impl {
         );
     }
 
-    template<typename FormatCtx>
-    constexpr auto check_empty_format_specifier(FormatCtx &ctx) -> FormatCtx::iterator {
+    template<typename FmtCtx>
+    constexpr auto check_empty_format_specifier(FmtCtx &ctx) -> FmtCtx::iterator {
         static constexpr auto SpecifierEnd = [:
-            pak::impl::format_specifier_end(^^typename FormatCtx::char_type)
+            pak::impl::format_specifier_end(^^typename FmtCtx::char_type)
         :];
 
         auto it = ctx.begin();
@@ -135,6 +172,8 @@ struct std::formatter<pak::byte, CharT> {
 
     template<typename FmtCtx>
     constexpr auto format(this const formatter &self, const pak::byte value, FmtCtx &ctx) -> FmtCtx::iterator {
+        ctx.advance_to(pak::impl::format_hex_prefix(ctx));
+
         const auto underlying = std::to_underlying(value);
 
         return self._underlying.format(
@@ -189,8 +228,8 @@ struct std::formatter<pak::packet<Definition>, char> {
         return pak::impl::check_empty_format_specifier(ctx);
     }
 
-    template<typename FormatCtx>
-    constexpr auto format(this const formatter &self, const pak::packet<Definition> &packet, FormatCtx &ctx) -> FormatCtx::iterator {
+    template<typename FmtCtx>
+    constexpr auto format(this const formatter &self, const pak::packet<Definition> &packet, FmtCtx &ctx) -> FmtCtx::iterator {
         auto it = ctx.out();
 
         it = std::ranges::copy(identifier_of(^^Definition), it).out;

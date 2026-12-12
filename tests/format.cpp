@@ -6,17 +6,17 @@ import pak.test;
 auto test_byte() -> void {
     /* NOTE: Only 'char' and 'wchar_t' are supported by 'std::format' in C++26. */
 
-    pak::expect(std::format("{}", pak::byte{0x00}) == "00");
-    pak::expect(std::format("{}", pak::byte{0x01}) == "01");
-    pak::expect(std::format("{}", pak::byte{0x0A}) == "0A");
-    pak::expect(std::format("{}", pak::byte{0xA0}) == "A0");
-    pak::expect(std::format("{}", pak::byte{0xAB}) == "AB");
+    pak::expect(std::format("{}", pak::byte{0x00}) == "0x00");
+    pak::expect(std::format("{}", pak::byte{0x01}) == "0x01");
+    pak::expect(std::format("{}", pak::byte{0x0A}) == "0x0A");
+    pak::expect(std::format("{}", pak::byte{0xA0}) == "0xA0");
+    pak::expect(std::format("{}", pak::byte{0xAB}) == "0xAB");
 
-    pak::expect(std::format(L"{}", pak::byte{0x00}) == L"00");
-    pak::expect(std::format(L"{}", pak::byte{0x01}) == L"01");
-    pak::expect(std::format(L"{}", pak::byte{0x0A}) == L"0A");
-    pak::expect(std::format(L"{}", pak::byte{0xA0}) == L"A0");
-    pak::expect(std::format(L"{}", pak::byte{0xAB}) == L"AB");
+    pak::expect(std::format(L"{}", pak::byte{0x00}) == L"0x00");
+    pak::expect(std::format(L"{}", pak::byte{0x01}) == L"0x01");
+    pak::expect(std::format(L"{}", pak::byte{0x0A}) == L"0x0A");
+    pak::expect(std::format(L"{}", pak::byte{0xA0}) == L"0xA0");
+    pak::expect(std::format(L"{}", pak::byte{0xAB}) == L"0xAB");
 }
 
 [[=pak::test.exclude_consteval()]]
@@ -36,7 +36,7 @@ auto test_byte_nonempty_specifier() -> void {
     #else
 
     /* The format specifier is ignored. */
-    pak::expect(std::format("{:x}", pak::byte{0xAB}) == "AB");
+    pak::expect(std::format("{:x}", pak::byte{0xAB}) == "0xAB");
 
     #endif
 }
@@ -84,7 +84,7 @@ auto test_packet() -> void {
         .three = pak::byte{0xAB}
     }));
 
-    pak::expect(formatted == "three_packet{.one=1, .two=[2, 3], .three=AB}");
+    pak::expect(formatted == "three_packet{.one=1, .two=[2, 3], .three=0xAB}");
 
     formatted = std::format("{}", pak::packet<wrapper_packet>({
         .wrapped = {{
@@ -94,7 +94,7 @@ auto test_packet() -> void {
         }}
     }));
 
-    pak::expect(formatted == "wrapper_packet{.wrapped=three_packet{.one=1, .two=[2, 3], .three=AB}}");
+    pak::expect(formatted == "wrapper_packet{.wrapped=three_packet{.one=1, .two=[2, 3], .three=0xAB}}");
 }
 
 [[=pak::test.exclude_consteval()]]
