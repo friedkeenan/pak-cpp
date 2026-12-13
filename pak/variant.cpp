@@ -106,7 +106,11 @@ namespace pak {
                 return ^^unsigned long;
             }
 
-            return ^^unsigned long long;
+            if (num_types <= std::numeric_limits<unsigned long long>::max()) {
+                return ^^unsigned long long;
+            }
+
+            return ^^typename std::size_t;
         }
 
         template<typename Consumer, std::size_t N>
