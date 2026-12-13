@@ -97,7 +97,7 @@ namespace pak {
                     checking the maximum, even though
                     in standard C++26, we wouldn't have to.
                 */
-                if (size < std::numeric_limits<T>::max()) {
+                if (size > std::numeric_limits<T>::max()) {
                     return std::numeric_limits<T>::max();
                 }
 
