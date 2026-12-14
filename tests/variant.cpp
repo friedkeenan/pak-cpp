@@ -853,15 +853,10 @@ constexpr auto test_move_assignment() -> void {
 constexpr auto test_throwing_move_assignment() -> void {
     auto multi = pak::variant<int, throwing_move_constructor>(42);
 
-    int thrown_value = -1;
-    try {
-        multi = throwing_move_constructor();
-    } catch (const int &error) {
-        thrown_value = error;
-    }
-
     /* The exception from the assignment will propagate through. */
-    pak::expect(thrown_value == 666);
+    pak::expect_throws<int>(666, [&] {
+        multi = throwing_move_constructor();
+    });
 
     /*
         When a throw occurs during type-hopping,

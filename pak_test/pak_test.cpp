@@ -307,6 +307,56 @@ namespace pak {
         return {result.error_unchecked()};
     }
 
+    #if defined(__cpp_exceptions)
+
+    export template<typename Exception, std::invocable F>
+    constexpr auto expect_throws(F &&f, const impl::error_reporter report_error = {}) -> void {
+        try {
+            std::invoke(std::forward<F>(f));
+        } catch (const Exception &) {
+            /* The expectation was proved. */
+
+            return;
+        }
+
+        report_error(
+            std::string("An exception of type '") + display_string_of(^^Exception) + "' was not thrown"
+        );
+    }
+
+    export template<
+        typename Exception,
+        std::equality_comparable_with<Exception> Check = Exception,
+        std::invocable F
+    >
+    constexpr auto expect_throws(const Check &check, F &&f, const impl::error_reporter report_error = {}) -> void {
+        try {
+            std::invoke(std::forward<F>(f));
+        } catch (const Exception &exception) {
+            if (exception == check) {
+                /* The expectation was proved. */
+
+                return;
+            }
+
+            report_error(
+                std::string("An exception of type '") + display_string_of(^^Exception) + "' was thrown, "
+                "but it was not equal to the provided value"
+            );
+        }
+
+        report_error(
+            std::string("An exception of type '") + display_string_of(^^Exception) + "' was not thrown"
+        );
+    }
+
+    #else
+
+    export template<typename...>
+    auto expect_throws(auto &&...) -> void = delete("Throwing cannot be checked when exceptions are disabled");
+
+    #endif
+
     namespace impl {
 
         template<typename T>

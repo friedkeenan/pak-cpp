@@ -23,15 +23,9 @@ auto test_byte() -> void {
 auto test_byte_nonempty_specifier() -> void {
     #if defined(__cpp_exceptions)
 
-    bool thrown_exception = false;
-
-    try {
+    pak::expect_throws<std::format_error>([] {
         (void) std::format(std::dynamic_format("{:x}"), pak::byte{0xAB});
-    } catch (const std::format_error &) {
-        thrown_exception = true;
-    }
-
-    pak::expect(thrown_exception);
+    });
 
     #else
 
@@ -101,15 +95,9 @@ auto test_packet() -> void {
 auto test_packet_nonempty_specifier() -> void {
     #if defined(__cpp_exceptions)
 
-    bool thrown_exception = false;
-
-    try {
+    pak::expect_throws<std::format_error>([] {
         (void) std::format(std::dynamic_format("{:02}"), pak::packet<empty_packet>());
-    } catch (const std::format_error &) {
-        thrown_exception = true;
-    }
-
-    pak::expect(thrown_exception);
+    });
 
     #else
 
