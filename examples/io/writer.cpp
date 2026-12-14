@@ -1,7 +1,7 @@
 /*
     In this example, we will implement
-    a custom 'pak::writer', which one
-    can then plug into the APIs for
+    a custom 'pak::writer' type, which
+    one can then plug into the APIs for
     packing data types and packet objects.
 */
 
@@ -9,11 +9,12 @@ import std;
 import pak;
 
 /*
+    We will create a 'hex_writer' type
+    which will take in bytes and write
+    them in hex form to a 'std::string'.
+
     For a type 'T' to model 'pak::writer',
     it must inherit from 'pak::writer_interface<T>'.
-
-    Our writer will take in bytes and write
-    them in hex form to a 'std::string'.
 */
 struct hex_writer : pak::writer_interface<hex_writer> {
     /* The string which will hold our written hex data. */
@@ -61,7 +62,7 @@ static_assert(pak::writer<hex_writer>);
 
 struct example_packet {
     pak::field number = pak::leb128(^^int);
-    pak::field string = pak::terminated_u8string;
+    pak::field array  = pak::uint8[pak::uint8];
 };
 
 int main() {
@@ -126,7 +127,7 @@ int main() {
 
     const auto packet = pak::packet<example_packet>({
         .number = -1,
-        .string = u8"abcd"
+        .array  = {6, 7, 8, 9, 10}
     });
 
     /*

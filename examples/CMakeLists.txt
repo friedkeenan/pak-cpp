@@ -16,5 +16,5 @@ function (pak_example target)
 
 endfunction ()
 
-
+pak_example(io/reader)
 pak_example(io/writer)

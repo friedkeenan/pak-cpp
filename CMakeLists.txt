@@ -8,7 +8,7 @@ if (${PROJECT_IS_TOP_LEVEL} AND NOT DEFINED CMAKE_COLOR_DIAGNOSTICS)
 
 endif ()
 
-option(PAK_TESTS    "Generate the tests target."    ${PROJECT_IS_TOP_LEVEL})
+option(PAK_TESTS    "Generate the test targets."    ${PROJECT_IS_TOP_LEVEL})
 option(PAK_EXAMPLES "Generate the example targets." ${PROJECT_IS_TOP_LEVEL})
 option(PAK_INSTALL  "Generate the install target."  ${PROJECT_IS_TOP_LEVEL})
 
