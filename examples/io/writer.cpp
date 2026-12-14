@@ -94,7 +94,7 @@ int main() {
         this condition will never be true.
     */
     if (direct_result.has_error()) {
-        std::println("Calling 'write_exactly' directly failed!");
+        std::println("Calling 'write_exactly' directly failed: {}", direct_result.error_unchecked());
 
         return 1;
     }
@@ -120,7 +120,7 @@ int main() {
         the 'pak::expected' result.
     */
     if (data_type_result.has_error()) {
-        std::println("Writing via a data type failed!");
+        std::println("Writing via a data type failed: {}", data_type_result.error_unchecked());
 
         return 1;
     }
@@ -142,7 +142,7 @@ int main() {
         a possibly-fallible operation.
     */
     if (packet_result.has_error()) {
-        std::println("Writing via a packet failed!");
+        std::println("Writing via a packet failed: {}", packet_result.error_unchecked());
 
         return 1;
     }

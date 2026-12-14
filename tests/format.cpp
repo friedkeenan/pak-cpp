@@ -2,6 +2,49 @@ import pak.test;
 
 /* TODO: Include consteval tests when a constexpr 'std::format' is available. */
 
+struct some_struct {
+    int         some_int;
+    std::string some_string;
+};
+
+template<>
+struct std::formatter<some_struct> : pak::basic_formatter<some_struct> {};
+
+[[=pak::test.exclude_consteval()]]
+auto test_basic_format() -> void {
+    const auto obj = some_struct{
+        .some_int    = 42,
+        .some_string = "Some string"
+    };
+
+    pak::expect(std::format("{}", obj) == "some_struct{.some_int=42, .some_string=\"Some string\"}");
+}
+
+struct inheriting_struct : some_struct {
+    char some_char;
+};
+
+template<>
+struct std::formatter<inheriting_struct> : pak::basic_formatter<inheriting_struct> {};
+
+[[=pak::test.exclude_consteval()]]
+auto test_basic_format_inheritance() -> void {
+    const auto obj = inheriting_struct{
+        some_struct{
+            .some_int    = 42,
+            .some_string = "Some string"
+        },
+
+        'a'
+    };
+
+    pak::expect(
+        std::format("{}", obj)
+
+        == "inheriting_struct{some_struct{.some_int=42, .some_string=\"Some string\"}, .some_char='a'}"
+    );
+}
+
 [[=pak::test.exclude_consteval()]]
 auto test_byte() -> void {
     /* NOTE: Only 'char' and 'wchar_t' are supported by 'std::format' in C++26. */
@@ -148,6 +191,17 @@ auto test_variant() -> void {
 }
 
 [[=pak::test.exclude_consteval()]]
+auto test_variant_debug() -> void {
+    auto multi = pak::variant<std::string, char>("Some string");
+
+    pak::expect(std::format("{}", multi) == "pak::variant(\"Some string\")");
+
+    multi = 'a';
+
+    pak::expect(std::format("{}", multi) == "pak::variant('a')");
+}
+
+[[=pak::test.exclude_consteval()]]
 auto test_variant_nonempty_specifier() -> void {
     #if defined(__cpp_exceptions)
 
@@ -174,6 +228,15 @@ auto test_variant_nonempty_specifier() -> void {
     pak::expect(std::format("{:02}", pak::variant<int, pak::byte>(42)) == "pak::variant(42)");
 
     #endif
+}
+
+[[=pak::test.exclude_consteval()]]
+auto test_error() -> void {
+    const auto error = pak::error::partial_read{
+        .num_bytes_read = 42
+    };
+
+    pak::expect(std::format("{}", error) == "partial_read{.num_bytes_read=42}");
 }
 
 int main() {

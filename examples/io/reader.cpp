@@ -56,10 +56,9 @@ struct hex_reader : pak::reader_interface<hex_reader> {
     */
     struct invalid_hex {
         /*
-            The non-successful error code
-            returned from 'std::from_chars'.
+            The message of the error code from 'std::from_chars'.
         */
-        std::errc ec;
+        std::string message;
     };
 
     /*
@@ -112,7 +111,7 @@ struct hex_reader : pak::reader_interface<hex_reader> {
             if (ec != std::errc{}) {
                 return std::unexpected(
                     invalid_hex{
-                        ec
+                        std::make_error_code(ec).message()
                     }
                 );
             }
@@ -193,6 +192,20 @@ static_assert(pak::sized_reader<hex_reader>);
 /* And it models 'pak::bounded_reader'. */
 static_assert(pak::bounded_reader<hex_reader>);
 
+/*
+    We can enable basic formatting for
+    a type 'T' by having its 'std::formatter'
+    specialization inherit from 'pak::basic_formatter<T>'.
+
+    The basic formatting will format each member
+    of the object with designated initializers.
+
+    We enable this with our 'invalid_hex' error type
+    so that we can easily print it out for debugging.
+*/
+template<>
+struct std::formatter<hex_reader::invalid_hex> : pak::basic_formatter<hex_reader::invalid_hex> {};
+
 struct example_packet {
     pak::field number = pak::leb128(^^int);
     pak::field array  = pak::uint8[pak::uint8];
@@ -220,7 +233,7 @@ int main() {
         which we check for any error.
     */
     if (direct_result.has_error()) {
-        std::println("Calling 'read_exactly' directly failed!");
+        std::println("Calling 'read_exactly' directly failed: {}", direct_result.error_unchecked());
 
         return 1;
     }
@@ -248,7 +261,7 @@ int main() {
         into a corresponding value.
     */
     if (data_type_result.has_error()) {
-        std::println("Reading via a data type failed!");
+        std::println("Reading via a data type failed: {}", data_type_result.error_unchecked());
 
         return 1;
     }
@@ -266,7 +279,7 @@ int main() {
         is also a possibly-fallible operation.
     */
     if (packet_result.has_error()) {
-        std::println("Reading via a packet failed!");
+        std::println("Reading via a packet failed: {}", packet_result.error_unchecked());
 
         return 1;
     }
