@@ -146,7 +146,7 @@ namespace pak {
         return true;
     }
 
-    template<typename T>
+    export template<typename T>
     concept packet_definition = pak::is_packet_definition(^^T);
 
     namespace types {

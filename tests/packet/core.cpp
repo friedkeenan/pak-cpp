@@ -241,6 +241,15 @@ struct basic_packet {
 };
 
 [[=pak::test]]
+constexpr auto test_packet_definition_concept() -> void {
+    /*
+        This is mainly just to test that
+        the concept is actually exported.
+    */
+    static_assert(pak::packet_definition<basic_packet>);
+}
+
+[[=pak::test]]
 constexpr auto test_construct_packet() -> void {
     const auto packet = pak::packet<basic_packet>({
         .field_one = 42,
