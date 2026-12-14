@@ -107,6 +107,75 @@ auto test_packet_nonempty_specifier() -> void {
     #endif
 }
 
+[[=pak::test.exclude_consteval()]]
+auto test_variant() -> void {
+    const auto empty = pak::variant<>();
+
+    pak::expect(std::format("{}",  empty) == "pak::variant()");
+    pak::expect(std::format(L"{}", empty) == L"pak::variant()");
+
+    const auto single = pak::variant<int>(42);
+
+    pak::expect(std::format("{}",  single) == "pak::variant(42)");
+    pak::expect(std::format(L"{}", single) == L"pak::variant(42)");
+
+    auto multi = pak::variant<int, pak::byte>(42);
+
+    pak::expect(std::format("{}",  multi) == "pak::variant(42)");
+    pak::expect(std::format(L"{}", multi) == L"pak::variant(42)");
+
+    multi = pak::byte{0xAB};
+
+    pak::expect(std::format("{}",  multi) == "pak::variant(0xAB)");
+    pak::expect(std::format(L"{}", multi) == L"pak::variant(0xAB)");
+
+    int int_value = 42;
+    const auto single_ref = pak::variant<int &>(int_value);
+
+    pak::expect(std::format("{}",  single_ref) == "pak::variant(42)");
+    pak::expect(std::format(L"{}", single_ref) == L"pak::variant(42)");
+
+    auto multi_ref = pak::variant<int &, pak::byte &>(int_value);
+
+    pak::expect(std::format("{}",  multi_ref) == "pak::variant(42)");
+    pak::expect(std::format(L"{}", multi_ref) == L"pak::variant(42)");
+
+    auto byte_value = pak::byte{0xAB};
+    multi_ref = byte_value;
+
+    pak::expect(std::format("{}",  multi_ref) == "pak::variant(0xAB)");
+    pak::expect(std::format(L"{}", multi_ref) == L"pak::variant(0xAB)");
+}
+
+[[=pak::test.exclude_consteval()]]
+auto test_variant_nonempty_specifier() -> void {
+    #if defined(__cpp_exceptions)
+
+    pak::expect_throws<std::format_error>([] {
+        (void) std::format(std::dynamic_format("{:02}"), pak::variant<>());
+    });
+
+    pak::expect_throws<std::format_error>([] {
+        (void) std::format(std::dynamic_format("{:02}"), pak::variant<int>(42));
+    });
+
+    pak::expect_throws<std::format_error>([] {
+        (void) std::format(std::dynamic_format("{:02}"), pak::variant<int, pak::byte>(42));
+    });
+
+    #else
+
+    /* The format specifier is ignored. */
+
+    pak::expect(std::format("{:02}", pak::variant<>()) == "pak::variant()");
+
+    pak::expect(std::format("{:02}", pak::variant<int>(42)) == "pak::variant(42)");
+
+    pak::expect(std::format("{:02}", pak::variant<int, pak::byte>(42)) == "pak::variant(42)");
+
+    #endif
+}
+
 int main() {
     pak::test_all();
 }
