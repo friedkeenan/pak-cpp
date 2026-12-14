@@ -541,7 +541,7 @@ namespace pak {
                 test_case.report_error("Unpacked value did not equal expected value");
             }
 
-            if (reader.remaining_bytes() != 0) {
+            if (not reader.is_at_end()) {
                 test_case.report_error("Not all expected bytes were consumed when unpacking");
             }
         }
