@@ -76,7 +76,7 @@ struct hex_reader : pak::reader_interface<hex_reader> {
         are enumerated in the return type.
     */
     auto read_exactly_impl(const std::span<pak::byte> output) -> pak::expected<void, pak::error::partial_read, invalid_hex> {
-        for (const auto i : std::views::indices(output.size())) {
+        for (auto i = 0uz; i < output.size(); ++i) {
             /*
                 If our string does not
                 have enough characters
