@@ -1,3 +1,5 @@
+set(PAK_TESTS_DIR ${CMAKE_CURRENT_LIST_DIR} PARENT_SCOPE)
+
 pak_test(byte)
 
 pak_test(expected)

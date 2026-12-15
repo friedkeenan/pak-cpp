@@ -1,8 +1,12 @@
+if (${PAK_TESTS})
+
+    find_program(PYTHON3 "python3")
+
+endif ()
+
 function (pak_example target)
 
     string(REPLACE "/" "_" escaped_target ${target})
-
-    cmake_path(GET target PARENT_PATH example_directory)
 
     add_executable(${escaped_target}_example ${target}.cpp)
 
@@ -13,6 +17,18 @@ function (pak_example target)
     set_target_properties(${escaped_target}_example PROPERTIES
         OUTPUT_NAME ${target}
     )
+
+    if (${PAK_TESTS})
+
+        # We test the output of the example
+        # against predefined expected output.
+        add_test(NAME examples/${target}
+            COMMAND ${PYTHON3} ${PAK_TESTS_DIR}/examples/test_example.py
+                -b ${CMAKE_CURRENT_BINARY_DIR}/${target}
+                -o ${PAK_TESTS_DIR}/examples/${target}.txt
+        )
+
+    endif ()
 
 endfunction ()
 
