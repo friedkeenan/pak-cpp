@@ -18,11 +18,9 @@ def print_output(name, contents):
     separated_print(name)
 
     if len(contents) <= 0:
-        print("<empty>")
+        separated_print("<empty>")
     else:
-        print(contents)
-
-    print_separator()
+        separated_print(contents)
 
 def test_example(binary_path, expected_output_path, timeout=10):
     binary_path = binary_path.resolve()
