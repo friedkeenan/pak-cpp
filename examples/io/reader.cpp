@@ -166,10 +166,16 @@ struct hex_reader : pak::reader_interface<hex_reader> {
         This will then cause the reader to
         model the 'pak::bounded_reader' concept.
 
-        Our 'hex_reader' gets this for free
-        since we implement the 'remaining_bytes_impl'
-        method, but hypothetically we could
-        use a more performant implementation
+        If a reader does not model the
+        'pak:;bounded_reader' concept,
+        then the reader is considered
+        to have no end to its data.
+
+        Our 'hex_reader' gets this functionality
+        already, since we implement the
+        'remaining_bytes_impl' method,
+        but hypothetically we could use
+        a more performant implementation
         for checking whether there's any
         remaining bytes at all.
     */
