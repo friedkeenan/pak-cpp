@@ -46,6 +46,27 @@ auto test_basic_format_inheritance() -> void {
 }
 
 [[=pak::test.exclude_consteval()]]
+auto test_basic_format_nonempty_specifier() -> void {
+    const auto obj = some_struct{
+        .some_int    = 42,
+        .some_string = "Some string"
+    };
+
+    #if defined(__cpp_exceptions)
+
+    pak::expect_throws<std::format_error>([&] {
+        (void) std::format(std::dynamic_format("{:02}"), obj);
+    });
+
+    #else
+
+    /* The format specifier is ignored. */
+    pak::expect(std::format("{:02}", obj) == "some_struct{.some_int=42, .some_string=\"Some string\"}");
+
+    #endif
+}
+
+[[=pak::test.exclude_consteval()]]
 auto test_byte() -> void {
     /* NOTE: Only 'char' and 'wchar_t' are supported by 'std::format' in C++26. */
 
