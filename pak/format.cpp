@@ -3,6 +3,7 @@ export module pak:format;
 import :byte;
 import :const_error;
 import :errors;
+import :expected;
 import :packet.core;
 import :variant;
 
@@ -114,6 +115,18 @@ namespace pak {
             #endif
         }
 
+        template<typename T, typename CharT>
+        constexpr auto prepare_empty_debug(std::formatter<T, CharT> &fmt) -> void {
+            auto empty_ctx = std::basic_format_parse_context(std::basic_string_view<CharT>());
+
+            fmt.parse(empty_ctx);
+
+            /* This will cause e.g. strings to format as quoted. */
+            if constexpr (requires { fmt.set_debug_format(); }) {
+                fmt.set_debug_format();
+            }
+        }
+
         template<typename T, const char *Identifier, std::meta::info... Subobjects>
         struct basic_formatter {
             static constexpr std::string_view _identifier = Identifier;
@@ -144,12 +157,7 @@ namespace pak {
 
                         std::formatter<typename[: type_of(Subobjects...[Index]) :]> fmt;
 
-                        auto empty_ctx = std::format_parse_context(std::string_view());
-                        fmt.parse(empty_ctx);
-
-                        if constexpr (requires { fmt.set_debug_format(); }) {
-                            fmt.set_debug_format();
-                        }
+                        impl::prepare_empty_debug(fmt);
 
                         ctx.advance_to(std::move(it));
 
@@ -176,12 +184,7 @@ namespace pak {
 
                     std::formatter<typename[: type_of(FinalSubobject) :]> fmt;
 
-                    auto empty_ctx = std::format_parse_context(std::string_view());
-                    fmt.parse(empty_ctx);
-
-                    if constexpr (requires { fmt.set_debug_format(); }) {
-                        fmt.set_debug_format();
-                    }
+                    impl::prepare_empty_debug(fmt);
 
                     ctx.advance_to(std::move(it));
 
@@ -413,7 +416,7 @@ namespace pak::impl {
         );
     }
 
-    consteval auto variant_format_suffix(std::meta::info char_type) -> std::meta::info {
+    consteval auto closing_parenthesis(std::meta::info char_type) -> std::meta::info {
         char_type = dealias(char_type);
 
         if (char_type == ^^char) {
@@ -466,19 +469,146 @@ struct std::formatter<pak::variant<Types...>, CharT> {
         value.maybe_visit([&]<typename T>(T &object) {
             std::formatter<std::remove_cvref_t<T>, CharT> fmt;
 
-            auto empty_ctx = std::basic_format_parse_context(std::basic_string_view<CharT>());
-            fmt.parse(empty_ctx);
-
-            if constexpr (requires { fmt.set_debug_format(); }) {
-                fmt.set_debug_format();
-            }
+            pak::impl::prepare_empty_debug(fmt);
 
             return fmt.format(object, ctx);
         });
 
         auto it = ctx.out();
 
-        *it = [: pak::impl::variant_format_suffix(^^CharT) :];
+        *it = [: pak::impl::closing_parenthesis(^^CharT) :];
+        ++it;
+
+        return it;
+    }
+};
+
+namespace pak::impl {
+
+    consteval auto expected_value_format_prefix(std::meta::info char_type) -> std::meta::info {
+        char_type = dealias(char_type);
+
+        if (char_type == ^^char) {
+            return std::meta::reflect_constant_string("pak::expected(");
+        }
+
+        if (char_type == ^^char8_t) {
+            return std::meta::reflect_constant_string(u8"pak::expected(");
+        }
+
+        if (char_type == ^^char16_t) {
+            return std::meta::reflect_constant_string(u"pak::expected(");
+        }
+
+        if (char_type == ^^char32_t) {
+            return std::meta::reflect_constant_string(U"pak::expected(");
+        }
+
+        if (char_type == ^^wchar_t) {
+            return std::meta::reflect_constant_string(L"pak::expected(");
+        }
+
+        pak::const_error(
+            "Provided character type is not able to format a 'pak::expected'",
+
+            {char_type}
+        );
+    }
+
+    consteval auto expected_error_format_prefix(std::meta::info char_type) -> std::meta::info {
+        char_type = dealias(char_type);
+
+        if (char_type == ^^char) {
+            return std::meta::reflect_constant_string("pak::expected(std::unexpected(");
+        }
+
+        if (char_type == ^^char8_t) {
+            return std::meta::reflect_constant_string(u8"pak::expected(std::unexpected(");
+        }
+
+        if (char_type == ^^char16_t) {
+            return std::meta::reflect_constant_string(u"pak::expected(std::unexpected(");
+        }
+
+        if (char_type == ^^char32_t) {
+            return std::meta::reflect_constant_string(U"pak::expected(std::unexpected(");
+        }
+
+        if (char_type == ^^wchar_t) {
+            return std::meta::reflect_constant_string(L"pak::expected(std::unexpected(");
+        }
+
+        pak::const_error(
+            "Provided character type is not able to format a 'pak::expected'",
+
+            {char_type}
+        );
+    }
+
+}
+
+template<typename Value, typename... Errors, typename CharT>
+requires (
+    (
+        is_void_type(^^Value)
+
+        or std::formattable<Value, CharT>
+    )
+
+    and (std::formattable<std::remove_cvref_t<Errors>, CharT> and ...)
+)
+struct std::formatter<pak::expected<Value, Errors...>, CharT> {
+    template<typename ParseCtx>
+    static constexpr auto parse(ParseCtx &ctx) -> ParseCtx::iterator {
+        return pak::impl::check_empty_format_specifier(ctx);
+    }
+
+    template<typename FmtCtx>
+    static constexpr auto format(const pak::expected<Value, Errors...> &value, FmtCtx &ctx) -> FmtCtx::iterator {
+        if (value.has_value()) {
+            static constexpr auto Prefix = std::basic_string_view<CharT>([:
+                pak::impl::expected_value_format_prefix(^^CharT)
+            :]);
+
+            ctx.advance_to(
+                std::ranges::copy(Prefix, ctx.out()).out
+            );
+
+            if constexpr (not is_void_type(^^Value)) {
+                std::formatter<std::remove_cvref_t<Value>, CharT> fmt;
+
+                pak::impl::prepare_empty_debug(fmt);
+
+                fmt.format(*value, ctx);
+            }
+        } else {
+            static constexpr auto Prefix = std::basic_string_view<CharT>([:
+                pak::impl::expected_error_format_prefix(^^CharT)
+            :]);
+
+            ctx.advance_to(
+                std::ranges::copy(Prefix, ctx.out()).out
+            );
+
+            value.error_unchecked().maybe_visit([&]<typename E>(E &error) {
+                std::formatter<std::remove_cvref_t<E>, CharT> fmt;
+
+                pak::impl::prepare_empty_debug(fmt);
+
+                fmt.format(error, ctx);
+            });
+
+            auto it = ctx.out();
+
+            *it = [: pak::impl::closing_parenthesis(^^CharT) :];
+            ++it;
+
+            ctx.advance_to(std::move(it));
+        }
+
+        auto it = ctx.out();
+
+        *it = [: pak::impl::closing_parenthesis(^^CharT) :];
         ++it;
 
         return it;

@@ -252,6 +252,136 @@ auto test_variant_nonempty_specifier() -> void {
 }
 
 [[=pak::test.exclude_consteval()]]
+auto test_expected() -> void {
+    const auto infallible = pak::expected<int>(42);
+
+    pak::expect(std::format("{}",  infallible) == "pak::expected(42)");
+    pak::expect(std::format(L"{}", infallible) == L"pak::expected(42)");
+
+    auto single_error = pak::expected<int, int>(42);
+
+    pak::expect(std::format("{}",  single_error) == "pak::expected(42)");
+    pak::expect(std::format(L"{}", single_error) == L"pak::expected(42)");
+
+    single_error = std::unexpected(666);
+
+    pak::expect(std::format("{}",  single_error) == "pak::expected(std::unexpected(666))");
+    pak::expect(std::format(L"{}", single_error) == L"pak::expected(std::unexpected(666))");
+
+    auto multi_error = pak::expected<int, int, char>(42);
+
+    pak::expect(std::format("{}",  multi_error) == "pak::expected(42)");
+    pak::expect(std::format(L"{}", multi_error) == L"pak::expected(42)");
+
+    multi_error = std::unexpected(666);
+
+    pak::expect(std::format("{}",  multi_error) == "pak::expected(std::unexpected(666))");
+    pak::expect(std::format(L"{}", multi_error) == L"pak::expected(std::unexpected(666))");
+
+    multi_error = std::unexpected('a');
+
+    pak::expect(std::format("{}",  multi_error) == "pak::expected(std::unexpected('a'))");
+    pak::expect(std::format(L"{}", multi_error) == L"pak::expected(std::unexpected('a'))");
+}
+
+[[=pak::test.exclude_consteval()]]
+auto test_expected_void() -> void {
+    const auto infallible = pak::expected<void>();
+
+    pak::expect(std::format("{}",  infallible) == "pak::expected()");
+    pak::expect(std::format(L"{}", infallible) == L"pak::expected()");
+
+    auto single_error = pak::expected<void, int>();
+
+    pak::expect(std::format("{}",  single_error) == "pak::expected()");
+    pak::expect(std::format(L"{}", single_error) == L"pak::expected()");
+
+    single_error = std::unexpected(666);
+
+    pak::expect(std::format("{}",  single_error) == "pak::expected(std::unexpected(666))");
+    pak::expect(std::format(L"{}", single_error) == L"pak::expected(std::unexpected(666))");
+
+    auto multi_error = pak::expected<void, int, char>();
+
+    pak::expect(std::format("{}",  multi_error) == "pak::expected()");
+    pak::expect(std::format(L"{}", multi_error) == L"pak::expected()");
+
+    multi_error = std::unexpected(666);
+
+    pak::expect(std::format("{}",  multi_error) == "pak::expected(std::unexpected(666))");
+    pak::expect(std::format(L"{}", multi_error) == L"pak::expected(std::unexpected(666))");
+
+    multi_error = std::unexpected('a');
+
+    pak::expect(std::format("{}",  multi_error) == "pak::expected(std::unexpected('a'))");
+    pak::expect(std::format(L"{}", multi_error) == L"pak::expected(std::unexpected('a'))");
+}
+
+[[=pak::test.exclude_consteval()]]
+auto test_expected_reference() -> void {
+    int value = 42;
+
+    const auto infallible = pak::expected<int &>(value);
+
+    pak::expect(std::format("{}",  infallible) == "pak::expected(42)");
+    pak::expect(std::format(L"{}", infallible) == L"pak::expected(42)");
+
+    auto single_error = pak::expected<int &, int>(value);
+
+    pak::expect(std::format("{}",  single_error) == "pak::expected(42)");
+    pak::expect(std::format(L"{}", single_error) == L"pak::expected(42)");
+
+    single_error = std::unexpected(666);
+
+    pak::expect(std::format("{}",  single_error) == "pak::expected(std::unexpected(666))");
+    pak::expect(std::format(L"{}", single_error) == L"pak::expected(std::unexpected(666))");
+
+    auto multi_error = pak::expected<int &, int, char>(value);
+
+    pak::expect(std::format("{}",  multi_error) == "pak::expected(42)");
+    pak::expect(std::format(L"{}", multi_error) == L"pak::expected(42)");
+
+    multi_error = std::unexpected(666);
+
+    pak::expect(std::format("{}",  multi_error) == "pak::expected(std::unexpected(666))");
+    pak::expect(std::format(L"{}", multi_error) == L"pak::expected(std::unexpected(666))");
+
+    multi_error = std::unexpected('a');
+
+    pak::expect(std::format("{}",  multi_error) == "pak::expected(std::unexpected('a'))");
+    pak::expect(std::format(L"{}", multi_error) == L"pak::expected(std::unexpected('a'))");
+}
+
+[[=pak::test.exclude_consteval()]]
+auto test_expected_nonempty_specifier() -> void {
+    #if defined(__cpp_exceptions)
+
+    pak::expect_throws<std::format_error>([] {
+        (void) std::format(std::dynamic_format("{:02}"), pak::expected<int>(42));
+    });
+
+    pak::expect_throws<std::format_error>([] {
+        (void) std::format(std::dynamic_format("{:02}"), pak::expected<int, int>(42));
+    });
+
+    pak::expect_throws<std::format_error>([] {
+        (void) std::format(std::dynamic_format("{:02}"), pak::expected<int, int, char>(42));
+    });
+
+    #else
+
+    /* The format specifier is ignored. */
+
+    pak::expect(std::format("{:02}", pak::expected<int>(42)) == "pak::expected(42)");
+
+    pak::expect(std::format("{:02}", pak::expected<int, int>(42)) == "pak::expected(42)");
+
+    pak::expect(std::format("{:02}", pak::expected<int, int, char>(42)) == "pak::expected(42)");
+
+    #endif
+}
+
+[[=pak::test.exclude_consteval()]]
 auto test_error() -> void {
     const auto error = pak::error::partial_read{
         .num_bytes_read = 42
