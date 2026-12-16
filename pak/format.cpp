@@ -215,6 +215,11 @@ namespace pak {
             subobjects_of(^^T, std::meta::access_context::unchecked()),
             impl::has_formattable_type
         )
+
+        and std::ranges::all_of(
+            nonstatic_data_members_of(^^T, std::meta::access_context::unchecked()),
+            std::meta::has_identifier
+        )
     )
     struct basic_formatter {
         using _underlying_t = [:
