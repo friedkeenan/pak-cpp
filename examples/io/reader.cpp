@@ -56,9 +56,9 @@ struct hex_reader : pak::reader_interface<hex_reader> {
     */
     struct invalid_hex {
         /*
-            The message of the error code from 'std::from_chars'.
+            The digits which caused 'std::from_chars' to fail.
         */
-        std::string message;
+        std::string invalid_digits;
     };
 
     /*
@@ -98,20 +98,21 @@ struct hex_reader : pak::reader_interface<hex_reader> {
             */
             std::underlying_type_t<pak::byte> byte_value;
 
-            const auto [_, ec] = std::from_chars(
+            const auto [ptr, ec] = std::from_chars(
                 this->_hex.data(), this->_hex.data() + 2,
                 byte_value,
                 16
             );
 
             /*
-                If 'std::from_chars' returned an error, then we
-                forward it on with our 'invalid_hex' error type.
+                If 'std::from_chars' returned an error,
+                or if it did not parse both digits,
+                then we yield an 'invalid_hex' error.
             */
-            if (ec != std::errc{}) {
+            if (ec != std::errc{} or ptr != this->_hex.data() + 2) {
                 return std::unexpected(
                     invalid_hex{
-                        std::make_error_code(ec).message()
+                        .invalid_digits = this->_hex.substr(0, 2)
                     }
                 );
             }
