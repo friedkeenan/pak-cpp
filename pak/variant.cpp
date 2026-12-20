@@ -618,7 +618,7 @@ namespace pak {
 
         template<std::size_t Index, typename... Args>
         requires (Index < sizeof...(Types) and impl::variant_constructible_from<Types...[Index], Args...>)
-        constexpr explicit variant(std::in_place_index_t<Index>, Args &&...args)
+        constexpr explicit variant(std::in_place_index_t<Index>, Args &&... args)
         :
             _values(),
             _index(Index)
