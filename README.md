@@ -62,6 +62,10 @@ int main() {
 }
 ```
 
+> [!NOTE]
+>
+> More examples can be found in the [`examples`](examples) directory.
+
 ## Features
 
 - A declarative, simple API for defining packet structures.
