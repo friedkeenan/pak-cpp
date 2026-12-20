@@ -129,7 +129,7 @@ namespace pak::types {
                 Prefix::rebind_pack_result(^^W)
                     .with_added_errors_from(Element::pack_result(^^W))
                     .with_added_errors_if(SizeCanExceedPrefix, {
-                        ^^error::array_too_large_for_prefix
+                        ^^error::array_size_exceeded_prefix
                     })
                     .build()
             :];
@@ -140,7 +140,7 @@ namespace pak::types {
             if constexpr (SizeCanExceedPrefix) {
                 if (pak::impl::cmp_greater(size, std::numeric_limits<typename Prefix::value_type>::max())) {
                     return Result(std::unexpected(
-                        error::array_too_large_for_prefix{}
+                        error::array_size_exceeded_prefix{}
                     ));
                 }
             }

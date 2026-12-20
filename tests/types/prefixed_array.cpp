@@ -149,7 +149,7 @@ constexpr auto test_container_too_large_error() -> void {
     auto writer = pak::void_writer{};
 
     pak::expect_error(Array.pack(writer, array))
-        .is(pak::error::array_too_large_for_prefix{});
+        .is(pak::error::array_size_exceeded_prefix{});
 }
 
 [[=pak::test]]
