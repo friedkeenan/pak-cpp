@@ -211,6 +211,9 @@ namespace pak {
     requires (
         has_identifier(^^T)
 
+        /* NOTE: This excludes union types. */
+        and is_class_type(^^T)
+
         and std::ranges::all_of(
             subobjects_of(^^T, std::meta::access_context::unchecked()),
             impl::has_formattable_type
