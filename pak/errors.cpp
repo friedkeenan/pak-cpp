@@ -95,12 +95,12 @@ namespace pak::error {
 
     /*
         An error indicating that a sequence of
-        code points do not form a valid UTF sequence.
+        code units do not form a valid UTF sequence.
     */
     export struct invalid_utf_sequence {
         /*
             The position within the sequence of
-            code points that made the sequence invalid.
+            code units that made the sequence invalid.
         */
         std::size_t position;
 
