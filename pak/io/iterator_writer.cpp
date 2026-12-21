@@ -25,7 +25,7 @@ namespace pak {
             any error cases for the write operation.
         */
         constexpr auto write_exactly_impl(this iterator_writer &self, const std::span<const pak::byte> input) -> pak::expected<void> {
-            self._iter = std::ranges::copy(input, self._iter).out;
+            self._iter = std::ranges::copy(input, std::move(self._iter)).out;
 
             return {};
         }
