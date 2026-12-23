@@ -4,6 +4,7 @@ import std;
 
 import :const_error;
 import :expected;
+import :io.append_writer;
 import :io.iterator_writer;
 import :io.reader;
 import :io.writer;
@@ -713,7 +714,7 @@ namespace pak {
                 packed_bytes.reserve(packet::static_size());
             }
 
-            auto writer = pak::iterator_writer(std::back_inserter(packed_bytes));
+            auto writer = pak::append_writer(packed_bytes);
 
             return self.pack(writer).transform([&]() {
                 return std::move(packed_bytes);

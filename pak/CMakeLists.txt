@@ -31,6 +31,7 @@ target_sources(pak
 
         format.cpp
 
+        io/append_writer.cpp
         io/at_most_reader.cpp
         io/file_common.cpp
         io/file_reader.cpp

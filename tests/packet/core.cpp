@@ -389,7 +389,7 @@ constexpr auto test_pack() -> void {
     });
 
     auto packed_bytes = std::vector<pak::byte>();
-    auto writer       = pak::iterator_writer(std::back_inserter(packed_bytes));
+    auto writer       = pak::append_writer(packed_bytes);
 
     const auto pack_result = packet.pack(writer);
 

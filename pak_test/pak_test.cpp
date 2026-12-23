@@ -562,7 +562,7 @@ namespace pak {
     ) -> impl::data_type_info_tester<Type> {
         for (const auto &test_case : cases) {
             auto packed_bytes = std::vector<pak::byte>();
-            auto writer       = pak::iterator_writer(std::back_inserter(packed_bytes));
+            auto writer       = pak::append_writer(packed_bytes);
 
             const auto pack_result = type.pack(writer, test_case._value);
 

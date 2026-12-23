@@ -59,15 +59,15 @@ constexpr auto test_optional_optional_uint8() -> void {
         .static_size = std::nullopt
     });
 
-    auto bytes = std::vector<pak::byte>();
+    auto packed_bytes = std::vector<pak::byte>();
 
-    auto writer = pak::iterator_writer(std::back_inserter(bytes));
+    auto writer = pak::append_writer(packed_bytes);
 
     const auto pack_result = Optional.pack(writer, InnerOpt{std::nullopt});
 
     pak::expect(pack_result.has_value());
 
-    pak::expect(bytes.empty());
+    pak::expect(packed_bytes.empty());
 }
 
 int main() {
