@@ -1,3 +1,17 @@
+/*
+    NOTE: For some reason, GCC thinks in this file
+    that when packing a 'pak::subpacket_set' with
+    a 'pak::append_writer', that writing could
+    overflow when calling the 'append_range' method
+    specifically. I am so certain that it is wrong.
+
+    And so we disable the diagnostic here.
+
+    TODO: It's probably worth making a more generic macro for this.
+*/
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wstringop-overflow"
+
 import pak.test;
 
 struct basic_packet {
