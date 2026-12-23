@@ -200,7 +200,7 @@ namespace pak {
 
         consteval auto has_formattable_type(const std::meta::info entity) -> bool {
             return impl::satisfies(^^std::formattable, {
-                type_of(entity),
+                add_const(type_of(entity)),
                 ^^char
             });
         }
@@ -457,7 +457,7 @@ namespace pak::impl {
 }
 
 template<typename... Types, typename CharT>
-requires (std::formattable<std::remove_cvref_t<Types>, CharT> and ...)
+requires (std::formattable<const Types, CharT> and ...)
 struct std::formatter<pak::variant<Types...>, CharT> {
     template<typename ParseCtx>
     static constexpr auto parse(ParseCtx &ctx) -> ParseCtx::iterator {
@@ -560,10 +560,10 @@ requires (
     (
         is_void_type(^^Value)
 
-        or std::formattable<Value, CharT>
+        or std::formattable<const Value, CharT>
     )
 
-    and (std::formattable<std::remove_cvref_t<Errors>, CharT> and ...)
+    and (std::formattable<const Errors, CharT> and ...)
 )
 struct std::formatter<pak::expected<Value, Errors...>, CharT> {
     template<typename ParseCtx>
