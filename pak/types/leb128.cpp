@@ -241,7 +241,7 @@ namespace pak {
         struct leb128 : pak::data_type_interface<leb128<T, MaxBits>> {
             using value_type = T;
 
-            static constexpr auto is_within_value_range(const T value) -> bool {
+            static constexpr auto is_within_value_range(const T value) noexcept -> bool {
                 if constexpr (MaxBits >= pak::impl::bit_width_of(^^T)) {
                     return true;
                 } else {
@@ -433,7 +433,7 @@ namespace pak {
                         That is only the case if
                         the value lies outside the
                         7-bit signed integer range:
-                        from -2^6 to -2^6 - 1.
+                        from -2^6 to 2^6 - 1.
                     */
                     if (value > 63 or value < -64) {
                         byte |= ContinueMask;
