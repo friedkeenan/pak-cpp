@@ -1,3 +1,5 @@
+#include <pak_test/defines.hpp>
+
 /*
     NOTE: For some reason, GCC thinks in this file
     that when packing a 'pak::subpacket_set' with
@@ -6,11 +8,8 @@
     specifically. I am so certain that it is wrong.
 
     And so we disable the diagnostic here.
-
-    TODO: It's probably worth making a more generic macro for this.
 */
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wstringop-overflow"
+PAK_TEST_PUSH_IGNORE_GCC_DIAGNOSTIC(-Wstringop-overflow)
 
 import pak.test;
 

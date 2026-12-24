@@ -1,35 +1,63 @@
 find_package(fmt REQUIRED)
 
-# Both consteval and runtime tests.
-add_library(pak_test_lib OBJECT)
-target_sources(pak_test_lib PUBLIC FILE_SET CXX_MODULES FILES pak_test.cpp)
-target_link_libraries(pak_test_lib PUBLIC pak::pak)
-target_link_libraries(pak_test_lib PRIVATE fmt::fmt)
-target_compile_definitions(pak_test_lib PUBLIC PAK_TEST_CONSTEVAL=1)
+function (pak_add_test_lib)
 
-# Suffixed '_r' only for runtime tests.
-#
-# Two different precompiled headers are needed
-# for this, and thus two different libraries.
-add_library(pak_test_lib_r OBJECT)
-target_sources(pak_test_lib_r PUBLIC FILE_SET CXX_MODULES FILES pak_test.cpp)
-target_link_libraries(pak_test_lib_r PUBLIC pak::pak)
-target_link_libraries(pak_test_lib_r PRIVATE fmt::fmt)
-target_compile_definitions(pak_test_lib_r PUBLIC PAK_TEST_CONSTEVAL=0)
+    cmake_parse_arguments(PARSE_ARGV 0 arg "" "TEST_CONSTEVAL" "")
 
-set_target_properties(pak_test_lib_r PROPERTIES
-    EXCLUDE_FROM_ALL ON
-)
+    if (${arg_TEST_CONSTEVAL})
 
-pak_add_warnings(pak_test_lib)
-pak_add_warnings(pak_test_lib_r)
+        set(target pak_test_lib)
 
-add_custom_target(pak_tests)
-add_custom_target(pak_tests_r)
+        add_custom_target(pak_tests)
 
-set_target_properties(pak_tests_r PROPERTIES
-    EXCLUDE_FROM_ALL ON
-)
+    else ()
+
+        set(target pak_test_lib_r)
+
+        add_custom_target(pak_tests_r)
+
+        set_target_properties(pak_tests_r PROPERTIES
+            EXCLUDE_FROM_ALL ON
+        )
+
+    endif ()
+
+    add_library(${target} OBJECT)
+
+    target_sources(${target}
+        PUBLIC FILE_SET HEADERS
+        BASE_DIRS ..
+        FILES
+            defines.hpp
+
+        PUBLIC FILE_SET CXX_MODULES
+        FILES
+            pak_test.cpp
+    )
+
+    target_link_libraries(${target} PUBLIC  pak::pak)
+    target_link_libraries(${target} PRIVATE fmt::fmt)
+
+    if (${arg_TEST_CONSTEVAL})
+
+        target_compile_definitions(${target} PUBLIC PAK_TEST_CONSTEVAL=1)
+
+    else ()
+
+        target_compile_definitions(${target} PUBLIC PAK_TEST_CONSTEVAL=0)
+
+        set_target_properties(${target} PROPERTIES
+            EXCLUDE_FROM_ALL ON
+        )
+
+    endif ()
+
+    pak_add_warnings(${target})
+
+endfunction ()
+
+pak_add_test_lib(TEST_CONSTEVAL ON)
+pak_add_test_lib(TEST_CONSTEVAL OFF)
 
 function (pak_test target)
 
