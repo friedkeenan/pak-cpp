@@ -10,4 +10,8 @@
     _Pragma("GCC diagnostic push") \
     PAK_TEST_PRAGMA_IMPL(GCC diagnostic ignored #diag)
 
+#else
+
+#define PAK_TEST_PUSH_IGNORE_GCC_DIAGNOSTIC(...)
+
 #endif
