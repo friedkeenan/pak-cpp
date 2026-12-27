@@ -34,7 +34,7 @@ namespace pak {
                 return self._second;
             }
 
-            constexpr auto static_size_impl(this const paired &self) -> std::size_t
+            consteval auto static_size_impl(this const paired &self) -> std::size_t
                 requires (
                     First::has_static_size()
 

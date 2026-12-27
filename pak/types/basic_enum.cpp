@@ -70,7 +70,7 @@ namespace pak {
                 return self._underlying;
             }
 
-            constexpr auto static_size_impl(this const basic_enum &self) -> std::size_t
+            consteval auto static_size_impl(this const basic_enum &self) -> std::size_t
                 requires (Underlying::has_static_size())
             {
                 return self._underlying.static_size();

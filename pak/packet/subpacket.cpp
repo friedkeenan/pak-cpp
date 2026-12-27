@@ -21,7 +21,7 @@ namespace pak {
         struct subpacket : pak::data_type_interface<subpacket<Definition>> {
             using value_type = pak::packet<Definition>;
 
-            static constexpr auto static_size_impl() -> std::size_t
+            static consteval auto static_size_impl() -> std::size_t
                 requires (value_type::has_static_size())
             {
                 return value_type::static_size();
@@ -102,7 +102,7 @@ namespace pak {
                 return self._discriminant;
             }
 
-            constexpr auto static_size_impl(this const subpacket_set &self) -> std::size_t
+            consteval auto static_size_impl(this const subpacket_set &self) -> std::size_t
                 requires (
                     Discriminant::has_static_size()
 

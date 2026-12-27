@@ -23,7 +23,7 @@ namespace pak::types {
             return self._element;
         }
 
-        constexpr auto static_size_impl(this const fixed_size_array &self) -> std::size_t
+        consteval auto static_size_impl(this const fixed_size_array &self) -> std::size_t
             requires (
                 Element::has_static_size()
 

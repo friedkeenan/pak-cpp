@@ -389,7 +389,7 @@ namespace pak {
             };
         }
 
-        constexpr auto static_size(this const Derived &self) -> std::size_t
+        consteval auto static_size(this const Derived &self) -> std::size_t
             requires (pak::data_type<Derived> and has_static_size())
         {
             return self.static_size_impl();

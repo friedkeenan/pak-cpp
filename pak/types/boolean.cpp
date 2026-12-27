@@ -14,7 +14,7 @@ namespace pak {
         export struct boolean : pak::data_type_interface<boolean> {
             using value_type = bool;
 
-            static constexpr auto static_size_impl() -> std::size_t {
+            static consteval auto static_size_impl() -> std::size_t {
                 return 1;
             }
 
@@ -57,7 +57,7 @@ namespace pak {
                 return self._underlying;
             }
 
-            constexpr auto static_size_impl(this const logical_not &self) -> std::size_t
+            consteval auto static_size_impl(this const logical_not &self) -> std::size_t
                 requires (Underlying::has_static_size())
             {
                 return self._underlying.static_size();

@@ -61,7 +61,7 @@ namespace pak {
                 return Endian;
             }
 
-            static constexpr auto static_size_impl() -> std::size_t {
+            static consteval auto static_size_impl() -> std::size_t {
                 return sizeof(T);
             }
 

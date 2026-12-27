@@ -14,7 +14,7 @@ namespace pak {
         export struct raw_byte : pak::data_type_interface<raw_byte> {
             using value_type = pak::byte;
 
-            static constexpr auto static_size_impl() -> std::size_t {
+            static consteval auto static_size_impl() -> std::size_t {
                 return 1;
             }
 

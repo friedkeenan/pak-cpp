@@ -195,7 +195,7 @@ namespace pak {
                 }
             }
 
-            static constexpr auto static_size_impl() -> std::size_t {
+            static consteval auto static_size_impl() -> std::size_t {
                 return SerializeInfo.bit_width / 8;
             }
 
