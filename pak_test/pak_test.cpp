@@ -461,13 +461,6 @@ namespace pak {
                 _obj(std::forward<Other>(other)),
                 _report_error(report_error)
             {}
-
-            constexpr explicit(false) with_reporter(const impl::error_reporter report_error = {})
-                requires (std::is_default_constructible_v<T>)
-            :
-                _obj(),
-                _report_error(report_error)
-            {}
         };
 
         template<typename Value>
